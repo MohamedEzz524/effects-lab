@@ -6,7 +6,9 @@ Running list of sites we study, the effects worth taking, and their status.
 - **Difficulty**: S (a day or less), M (2 to 3 days), L (a week or more).
 - **Status**: `idea`, `shortlist`, `approved`, `building`, `live`, `dropped`.
 
-## Round 1 shortlist (waiting for Sayed's approval)
+## Round 1 (approved 2026-12-15, live)
+
+Lab index: https://mohamedezz524.github.io/effects-lab/ (repo: https://github.com/MohamedEzz524/effects-lab)
 
 | # | Effect | Inspiration | Category | Diff. | Why this one |
 |---|---|---|---|---|---|
@@ -24,11 +26,11 @@ Gaps: no standout marquee this round (Bucks Sauce has a plain announcement marqu
 
 | Site | URL | Source / award | Effects worth taking | Stack | Diff. | Status |
 |---|---|---|---|---|---|---|
-| Outfit (++hellohello) | https://outfit.hellohello.is/ | Awwwards SOTD May 11, 2026 | Logo letter-window intro; product hover with alt image and cursor bubble; bag interactions | verified: GSAP 3.14.2, ScrollTrigger, Flip, Lenis, OGL keyword. tags: React, Shopify | S | shortlist #1 |
-| Bucks Sauce | https://buckssauce.com/ | Awwwards SOTD Jul 3, 2026 | Hero product slider with fruit cutouts; scattered-word scroll text; announcement marquee; bottle stop-motion (Awwwards element) | verified: GSAP 3.14.2, ScrollTrigger, SplitText, Observer, Draggable, Flip, Lenis | M | shortlist #2 |
-| Floema (Bürocratik) | https://floema.com/en | Awwwards SOTD May 13, 2026; listed under Sites of the Month | Floating product cloud hero; full-bleed image rise; scroll video zoom and menu/search interaction (Awwwards elements) | verified: GSAP 3.13.0, Three.js r181, Lenis. tags: Nuxt.js, WebGL | M | shortlist #3 |
-| Son Daven (The First The Last) | https://sondaven.com/en | Awwwards SOTD Jun 5, 2026; listed under Sites of the Month | Dithered preloader with counter; vertical blinds reveal; Barba page transitions | verified: GSAP 3.13.0, Lenis, Barba, Webflow | M | shortlist #4 |
-| The Renaissance Edition (Shopify Design) | https://www.shopify.com/editions/winter2026 | Awwwards SOTD Feb 9, 2026; listed under Sites of the Month | Layered painting zoom on scroll into a particle portal; hidden layer reveal (Awwwards element) | verified: Three.js r181, Lenis, 12 videos. tags: Shopify, Blender | M | shortlist #5 |
+| Outfit (++hellohello) | https://outfit.hellohello.is/ | Awwwards SOTD May 11, 2026 | Logo letter-window intro; product hover with alt image and cursor bubble; bag interactions | verified: GSAP 3.14.2, ScrollTrigger, Flip, Lenis, OGL keyword. tags: React, Shopify | S | live: effects/01-letter-window-intro/ |
+| Bucks Sauce | https://buckssauce.com/ | Awwwards SOTD Jul 3, 2026 | Hero product slider with fruit cutouts; scattered-word scroll text; announcement marquee; bottle stop-motion (Awwwards element) | verified: GSAP 3.14.2, ScrollTrigger, SplitText, Observer, Draggable, Flip, Lenis | M | live: effects/02-product-hero-slider/ |
+| Floema (Bürocratik) | https://floema.com/en | Awwwards SOTD May 13, 2026; listed under Sites of the Month | Floating product cloud hero; full-bleed image rise; scroll video zoom and menu/search interaction (Awwwards elements) | verified: GSAP 3.13.0, Three.js r181, Lenis. tags: Nuxt.js, WebGL | M | live: effects/03-floating-product-cloud/ |
+| Son Daven (The First The Last) | https://sondaven.com/en | Awwwards SOTD Jun 5, 2026; listed under Sites of the Month | Dithered preloader with counter; vertical blinds reveal; Barba page transitions | verified: GSAP 3.13.0, Lenis, Barba, Webflow | M | live: effects/04-preloader-blinds-transition/ |
+| The Renaissance Edition (Shopify Design) | https://www.shopify.com/editions/winter2026 | Awwwards SOTD Feb 9, 2026; listed under Sites of the Month | Layered painting zoom on scroll into a particle portal; hidden layer reveal (Awwwards element) | verified: Three.js r181, Lenis, 12 videos. tags: Shopify, Blender | M | live: effects/05-layered-scroll-dive/ |
 | MindMarket | https://mindmarket.com/ | Awwwards SOTD Dec 29, 2025; listed under Sites of the Month | Illustrated path on scroll (Rive); cards stack on scroll (Awwwards element); Swup page transitions | verified: GSAP 3.13.0, Lenis, Rive, Swup | M | idea. Path-on-scroll overlaps Sayed's Experiment-4 repo |
 | Oryzo AI (Lusion) | https://oryzo.ai/ | Awwwards SOTD Apr 13, 2026; listed under Sites of the Month | 3D to 2D to 3D product transition; hover-reactive product; footer particles (Awwwards elements) | verified: Astro. tags: WebGL, GSAP, Three.js | L | idea |
 | Lando Norris (OFF+BRAND.) | https://landonorris.com/ | Awwwards SOTD Nov 17, 2025; listed under Sites of the Month | WebGL hero with gesture interaction ("tap to lock") | verified: Webflow, Lenis, 21 canvases. tags: WebGL, GSAP | L | idea |
@@ -48,8 +50,8 @@ Gaps: no standout marquee this round (Bucks Sauce has a plain announcement marqu
 ### Codrops technique references (2026)
 | Tutorial | URL | Use for |
 |---|---|---|
-| Choreographing Kinetic Typography on Scroll with GSAP | https://tympanus.net/codrops/2026/11/10/kinetic-typography-gsap/ | shortlist #6 |
-| Building a Dual-Scene Fluid X-Ray Reveal Effect in Three.js | https://tympanus.net/codrops/2026/03/23/building-a-dual-scene-fluid-x-ray-reveal-effect-in-three-js/ | shortlist #7 |
+| Choreographing Kinetic Typography on Scroll with GSAP | https://tympanus.net/codrops/2026/11/10/kinetic-typography-gsap/ | live: effects/06-kinetic-type-scroll/ |
+| Building a Dual-Scene Fluid X-Ray Reveal Effect in Three.js | https://tympanus.net/codrops/2026/03/23/building-a-dual-scene-fluid-x-ray-reveal-effect-in-three-js/ | live: effects/07-cursor-paint-reveal/ |
 | SVG Mask Transitions on Scroll with GSAP and ScrollTrigger | https://tympanus.net/codrops/2026/03/11/svg-mask-transitions-on-scroll-with-gsap-and-scrolltrigger/ | idea (close to #4 blinds) |
 | Building an Infinite GSAP Scroll Gallery with Parallax and Flip Transitions | https://tympanus.net/codrops/2026/07/30/building-an-infinite-gsap-scroll-gallery-with-parallax-and-flip-transitions/ | idea (collection grid to PDP) |
 | Beyond the Circle: Custom-Shaped Cursor Trail with Three.js and TSL | https://tympanus.net/codrops/2026/09/24/custom-shaped-cursor-trail/ | idea (cursor) |
