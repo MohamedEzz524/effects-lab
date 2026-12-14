@@ -1,0 +1,152 @@
+@import '../../shared/lab.css';
+/* All Fraunces axes (wght, opsz, SOFT, WONK). Declared after lab.css so it wins for 'Fraunces Variable'. */
+@import '@fontsource-variable/fraunces/full.css';
+@import '@fontsource-variable/fraunces/full-italic.css';
+
+:root {
+  --gutter: clamp(18px, 4vw, 56px);
+}
+
+html { background: #0d0d0c; }
+body { color: #f2eee6; overflow-x: clip; }
+
+/* Every scene owns a palette via --bg / --fg / --ac set inline in the HTML. */
+.scene {
+  position: relative;
+  background: var(--bg);
+  color: var(--fg);
+  overflow-x: clip; /* scattered and exploding letters must never cause sideways scroll */
+}
+.stage {
+  position: relative;
+  height: 100vh; height: 100svh;
+  display: grid; place-items: center; align-content: center;
+  padding: 72px var(--gutter);
+  overflow: clip; /* letters waiting off-stage must not paint over the neighbouring scene */
+}
+.tag {
+  position: absolute; top: 56px; left: var(--gutter); margin: 0;
+  font: 500 12px/1 var(--lab-font); letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--ac);
+}
+.note {
+  position: absolute; bottom: 64px; left: var(--gutter); margin: 0; max-width: 30ch;
+  font: 400 15px/1.45 var(--lab-font); color: var(--ac); opacity: 0.85;
+}
+h1, h2 { margin: 0; font-weight: 400; }
+
+/* ---------- Intro ---------- */
+.intro {
+  min-height: 100vh; min-height: 100svh;
+  display: flex; flex-direction: column; justify-content: center; gap: 28px;
+  padding: 96px var(--gutter) 120px;
+}
+.kicker { margin: 0; font: 500 12px/1 var(--lab-font); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ac); }
+.intro-title {
+  font: 300 clamp(56px, 10.5vw, 176px)/0.92 var(--lab-serif);
+  font-variation-settings: 'opsz' 144, 'SOFT' 100;
+  letter-spacing: -0.035em;
+}
+.intro-title em { font-style: italic; font-weight: 800; color: var(--ac); }
+.intro-copy { margin: 0; max-width: 38ch; font: 400 clamp(16px, 1.4vw, 20px)/1.5 var(--lab-font); opacity: 0.75; }
+.scroll-hint {
+  position: absolute; bottom: 36px; left: var(--gutter); margin: 0;
+  display: flex; align-items: center; gap: 12px;
+  font: 500 12px/1 var(--lab-font); letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.6;
+}
+.scroll-hint span { width: 48px; height: 1px; background: currentColor; transform-origin: left; animation: hint 1.8s var(--lab-ease) infinite; }
+@keyframes hint { 0% { transform: scaleX(0); } 60%, 100% { transform: scaleX(1); opacity: 0; } }
+
+/* ---------- 01 Scatter ---------- */
+.s1-word {
+  font: 400 clamp(96px, 27vw, 460px)/0.8 var(--lab-display);
+  text-transform: uppercase; letter-spacing: -0.01em;
+  perspective: 900px;
+}
+.s1-word .c { will-change: transform; }
+
+/* ---------- 02 Weight (Fraunces wght + opsz + SOFT) ---------- */
+.s2 .stage { place-items: stretch; }
+.s2-lines { display: grid; gap: 0.02em; font-size: clamp(54px, 11.5vw, 210px); }
+.s2-line {
+  --wght: 100; --opsz: 9; --soft: 0;
+  margin: 0; white-space: nowrap; line-height: 0.98; letter-spacing: -0.03em;
+  font-family: var(--lab-serif);
+  font-weight: 400; /* real weight comes from the axis below */
+  font-variation-settings: 'wght' var(--wght), 'opsz' var(--opsz), 'SOFT' var(--soft);
+  will-change: transform;
+}
+.s2-line:nth-child(even) { text-align: right; font-style: italic; color: var(--ac); }
+
+/* ---------- 03 Elastic ---------- */
+.s3 .stage { align-content: end; padding-bottom: 18svh; }
+.s3-word {
+  font: 400 min(25vw, 30svh)/0.8 var(--lab-display);
+  text-transform: uppercase; letter-spacing: 0.005em;
+  white-space: nowrap;
+}
+.s3-word .c { transform-origin: 50% 100%; will-change: transform; }
+.s3 .note { bottom: auto; top: 96px; left: auto; right: var(--gutter); text-align: right; }
+
+/* ---------- 04 Reveal ---------- */
+.s4-text {
+  margin: 0; max-width: 17ch;
+  font: 600 clamp(38px, 6.4vw, 112px)/1.02 var(--lab-font);
+  letter-spacing: -0.035em;
+}
+.s4-text em {
+  font: italic 400 1.04em/1 var(--lab-serif);
+  font-variation-settings: 'opsz' 144, 'SOFT' 100, 'WONK' 1;
+  color: var(--ac); letter-spacing: -0.02em;
+}
+/* SplitText mask wrappers; padding keeps descenders out of the clip. */
+.s4-text .w-mask { padding-bottom: 0.08em; margin-bottom: -0.08em; }
+
+/* ---------- 05 Stack ---------- */
+.s5-word {
+  display: grid; justify-items: center;
+  font: 400 min(19vw, 26svh)/0.84 var(--lab-display);
+  text-transform: uppercase;
+}
+.s5-row { display: block; }
+.s5-row:nth-child(2) { color: var(--ac); }
+.s5-end {
+  position: absolute; bottom: 64px; left: 0; right: 0; margin: 0; text-align: center;
+  font: italic 400 clamp(20px, 2.2vw, 32px)/1.2 var(--lab-serif);
+}
+
+.outro { background: #0d0d0c; color: #8c8a84; padding: 40px var(--gutter); font: 400 13px/1.5 var(--lab-font); }
+.outro p { margin: 0; }
+
+/* ---------- HUD ---------- */
+.hud {
+  position: fixed; right: var(--gutter); bottom: 22px; z-index: 900;
+  display: flex; align-items: center; gap: 14px;
+  color: #fff; mix-blend-mode: difference; pointer-events: none;
+  font: 500 11px/1 var(--lab-font); letter-spacing: 0.14em; text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+.hud-bar { width: 90px; height: 2px; background: rgba(255, 255, 255, 0.3); overflow: hidden; }
+.hud-bar i { display: block; height: 100%; background: #fff; transform-origin: left; transform: scaleX(0); }
+
+/* ---------- Small screens ---------- */
+@media (max-width: 700px) {
+  .tag { top: 52px; }
+  .note { bottom: 72px; font-size: 14px; max-width: 26ch; }
+  .s3 .note { top: 84px; }
+  .s3 .stage { padding-bottom: 24svh; }
+  .s2-lines { font-size: 14vw; }
+  .s4-text { font-size: 10.2vw; }
+  .s5-word { font-size: 28vw; }
+  .s5-end { bottom: 72px; padding: 0 var(--gutter); }
+}
+
+/* ---------- Calm version (prefers-reduced-motion, or ?calm) ----------
+   main.js adds .calm to <html>: no pins, no scrubbed tweens, text shown as designed. */
+.calm .stage { height: auto; min-height: 80svh; padding-block: 120px; }
+.calm .tag { position: static; margin-bottom: 32px; justify-self: start; }
+.calm .note { position: static; margin-top: 32px; justify-self: start; }
+.calm .s3 .note { text-align: left; }
+.calm .s5-end { position: static; margin-top: 40px; }
+.calm .s2-line { --wght: 600; --opsz: 144; --soft: 50; white-space: normal; }
+.calm .hud, .calm .scroll-hint { display: none; }

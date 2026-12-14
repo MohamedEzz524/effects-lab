@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>02 Product hero slider | Effects Lab</title>
+  <meta name="description" content="A product hero slider: the bottle swaps with a rotate and slide, ingredients burst out from behind it, the disc and background change colour. Plus scattered words that settle on scroll and a scroll-aware marquee." />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-gap"></div>
+    <div class="marquee" aria-label="Announcements">
+      <div class="marquee-track"></div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-roledescription="carousel" aria-label="Ruffo sauce lineup">
+      <div class="hero-top">
+        <p class="eyebrow">Ruffo Sauce Co.<br />Small batch since 2019</p>
+        <h1 class="hero-title">Hot sauce <em>for loud dinners.</em></h1>
+      </div>
+
+      <div class="bigword" aria-hidden="true"></div>
+
+      <div class="stage" aria-hidden="true">
+        <div class="disc"></div>
+        <div class="ings ings-back"></div>
+        <div class="bottle"></div>
+        <div class="ings ings-front"></div>
+      </div>
+
+      <div class="hero-bottom">
+        <div class="info" aria-live="polite">
+          <p class="info-num"><span class="info-idx">01</span> / <span class="info-total">04</span></p>
+          <h2 class="info-name">Classic Red</h2>
+          <p class="info-notes"></p>
+          <p class="heat"><span class="lab-sr heat-label"></span></p>
+        </div>
+        <div class="controls">
+          <button class="arrow prev" type="button" aria-label="Previous sauce">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" /></svg>
+          </button>
+          <div class="dots" role="tablist" aria-label="Choose a sauce"></div>
+          <button class="arrow next" type="button" aria-label="Next sauce">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 L16 12 L9 19" /></svg>
+          </button>
+        </div>
+        <a class="buy" href="#">Add to bag <span class="buy-price">$12</span></a>
+      </div>
+      <p class="hint" aria-hidden="true">Drag, swipe or use the arrow keys</p>
+    </section>
+
+    <section class="manifesto">
+      <p class="eyebrow eyebrow-dark">The method</p>
+      <p class="scatter">We cook every bottle in batches of two hundred, taste it on cheap toast, and only ship the ones that leave a kitchen <span class="tail">loud, sweaty and happy.</span></p>
+    </section>
+
+    <section class="lineup" aria-labelledby="lineup-title">
+      <div class="lineup-head">
+        <h2 id="lineup-title">The lineup</h2>
+        <p>Four sauces, one heat scale. Pick one to see it up top.</p>
+      </div>
+      <ul class="lineup-grid" role="list"></ul>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p class="foot-mark" aria-hidden="true">RUFFO</p>
+    <p class="foot-note">Ruffo Sauce Co. is a made-up brand for an Effects Lab demo. Every bottle, chilli and leaf on this page is drawn in code.</p>
+  </footer>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

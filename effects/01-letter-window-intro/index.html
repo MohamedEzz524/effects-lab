@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>01 Letter-window intro + product hover | Effects Lab</title>
+  <meta name="description" content="A logo letter becomes a window that flicks through products, then a product grid with an alt-view hover and cursor bubble." />
+</head>
+<body>
+  <div class="intro" aria-hidden="true">
+    <div class="intro-word">
+      <span class="intro-l">L</span><span class="intro-window"><span class="intro-frames"></span></span><span class="intro-l">O</span><span class="intro-l">P</span>
+    </div>
+    <div class="intro-count">0</div>
+  </div>
+
+  <header class="hero">
+    <h1 class="mark" aria-label="LOOP"><span>L</span><span>O</span><span>O</span><span>P</span><sup>®</sup></h1>
+    <div class="hero-meta">
+      <p>LOOP</p>
+      <p>A made-up merch label for this demo. Hover a product to see the alt view and the cursor bubble.</p>
+      <p>Placeholder art, SS 2026</p>
+    </div>
+  </header>
+
+  <main>
+    <ul class="grid" role="list"></ul>
+  </main>
+
+  <div class="bubble" aria-hidden="true">View</div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

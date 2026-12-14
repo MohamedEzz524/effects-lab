@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>05 Layered scroll dive | Effects Lab</title>
+  <meta name="description" content="A painted scene of cut-out layers that flies apart on scroll while a starfield portal opens in the centre and the view dives through it." />
+</head>
+<body>
+  <!-- Pinned scene. Layers are listed back to front; data-depth sets how fast each one flies
+       toward the camera, data-dx / data-dy the direction it leaves the frame. -->
+  <section class="dive" aria-label="The Meridian Edition">
+    <div class="stage">
+      <div class="sky"></div>
+
+      <div class="layer" data-depth="0.25" data-dy="-0.6"><div class="inner"><div class="art sun" data-art="sun"></div></div></div>
+      <div class="layer" data-depth="0.3" data-dy="0.5"><div class="inner"><div class="art far-hills" data-art="far-hills"></div></div></div>
+      <div class="layer" data-depth="0.45" data-dx="-1" data-dy="-0.3"><div class="inner"><div class="art cloud-a" data-art="cloud-a"></div></div></div>
+      <div class="layer" data-depth="0.45" data-dx="1" data-dy="-0.3"><div class="inner"><div class="art cloud-b" data-art="cloud-b"></div></div></div>
+
+      <!-- The portal sits behind the near layers, so it opens "inside" the scene. -->
+      <div class="portal" aria-hidden="true"><canvas class="portal-canvas"></canvas></div>
+      <div class="portal-ring" aria-hidden="true"></div>
+
+      <div class="layer" data-depth="0.6" data-dy="1"><div class="inner"><div class="art mid-hills" data-art="mid-hills"></div></div></div>
+      <div class="layer" data-depth="0.7" data-dx="-0.4" data-dy="-1"><div class="inner"><div class="art birds" data-art="birds"></div></div></div>
+      <div class="layer" data-depth="0.85" data-dx="-1"><div class="inner"><div class="art column-left" data-art="column-left"></div></div></div>
+      <div class="layer" data-depth="0.85" data-dx="1"><div class="inner"><div class="art column-right" data-art="column-right"></div></div></div>
+      <div class="layer" data-depth="1" data-dx="-1" data-dy="0.6"><div class="inner"><div class="art mound-left" data-art="mound-left"></div></div></div>
+      <div class="layer" data-depth="1" data-dx="1" data-dy="0.6"><div class="inner"><div class="art mound-right" data-art="mound-right"></div></div></div>
+      <div class="layer" data-depth="1.2" data-dx="-1" data-dy="0.4"><div class="inner"><div class="art cloud-c" data-art="cloud-c"></div></div></div>
+      <div class="layer" data-depth="1.2" data-dx="1" data-dy="0.4"><div class="inner"><div class="art cloud-d" data-art="cloud-d"></div></div></div>
+
+      <div class="card-wrap">
+        <div class="card">
+          <p class="card-top">Fairlight Editions</p>
+          <h1 class="card-title"><em>The</em> <span>Meridian</span> <em>Edition</em></h1>
+          <p class="card-bottom"><span>Spring &rsquo;27</span><span>140 updates</span></p>
+        </div>
+      </div>
+
+      <p class="dive-line" aria-hidden="true">Step through</p>
+      <p class="scroll-cue" aria-hidden="true">Scroll to enter</p>
+      <div class="grain" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <section class="updates" aria-labelledby="updates-title">
+    <header class="updates-head">
+      <p class="eyebrow">The Meridian Edition &middot; Spring &rsquo;27</p>
+      <h2 id="updates-title"><span>140 updates.</span> <em>Eight you will feel on day one.</em></h2>
+    </header>
+    <ol class="update-list">
+      <li class="update"><span class="n">01</span><h3>One-tap checkout</h3><p>Returning buyers pay with a saved card and address in a single step.</p></li>
+      <li class="update"><span class="n">02</span><h3>Bundles that price themselves</h3><p>Pick three products, set a rule, and the bundle price follows stock and season.</p></li>
+      <li class="update"><span class="n">03</span><h3>Arabic and English, side by side</h3><p>Every storefront block mirrors for right-to-left without a second theme.</p></li>
+      <li class="update"><span class="n">04</span><h3>Stock across warehouses</h3><p>Orders ship from the nearest shelf that has the item, split only when they must.</p></li>
+      <li class="update"><span class="n">05</span><h3>Cart notes that sound human</h3><p>Abandoned-cart messages written in your shop's voice, sent once, never nagging.</p></li>
+      <li class="update"><span class="n">06</span><h3>Live shipping at the cart</h3><p>Real courier quotes before checkout, so the total never changes at the last step.</p></li>
+      <li class="update"><span class="n">07</span><h3>Gift cards on a timer</h3><p>Schedule the send for a birthday morning and let the buyer write the note.</p></li>
+      <li class="update"><span class="n">08</span><h3>Reports for a phone</h3><p>The day's sales, returns and best sellers on one screen you can read in a queue.</p></li>
+    </ol>
+    <p class="updates-foot"><a href="#updates-title">Read all 140 updates <span aria-hidden="true">&rarr;</span></a></p>
+  </section>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>06 Kinetic type on scroll | Effects Lab</title>
+  <meta name="description" content="Five scroll scenes of big type: 3D scatter, variable-weight slides, an elastic wave, a masked word reveal and a falling stack that explodes." />
+</head>
+<body>
+  <header class="intro scene" data-name="Intro" style="--bg:#0d0d0c; --fg:#f2eee6; --ac:#d9ff3a">
+    <p class="kicker">Effects Lab / 06</p>
+    <h1 class="intro-title">Type that <em>moves</em><br />when you do.</h1>
+    <p class="intro-copy">Five short scenes. Each one choreographs the same thing differently: big letters, driven only by your scroll.</p>
+    <p class="scroll-hint" aria-hidden="true"><span></span>Scroll</p>
+  </header>
+
+  <main>
+    <section class="scene s1" data-name="Scatter" style="--bg:#0d0d0c; --fg:#d9ff3a; --ac:#f2eee6">
+      <div class="stage">
+        <p class="tag">01 &mdash; Scatter</p>
+        <h2 class="s1-word">Unfold</h2>
+        <p class="note">Every letter starts lost in space, then locks into its slot.</p>
+      </div>
+    </section>
+
+    <section class="scene s2" data-name="Weight" style="--bg:#f1ece1; --fg:#2420e8; --ac:#0d0d0c">
+      <div class="stage">
+        <p class="tag">02 &mdash; Weight</p>
+        <div class="s2-lines">
+          <p class="s2-line">Soft serifs</p>
+          <p class="s2-line">grow heavy</p>
+          <p class="s2-line">as you scroll</p>
+          <p class="s2-line">and let go.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="scene s3" data-name="Elastic" style="--bg:#ff4f2b; --fg:#1b0d08; --ac:#ffe9d6">
+      <div class="stage">
+        <p class="tag">03 &mdash; Elastic</p>
+        <h2 class="s3-word">Elastic</h2>
+        <p class="note">A wave runs through the word. Scroll faster and it leans into the speed.</p>
+      </div>
+    </section>
+
+    <section class="scene s4" data-name="Reveal" style="--bg:#0f3a2b; --fg:#ecf6cf; --ac:#ff9bd2">
+      <div class="stage">
+        <p class="tag">04 &mdash; Reveal</p>
+        <p class="s4-text">Good type does not shout. It moves with <em>intent,</em> lands on the <em>beat,</em> and then gets out of the way.</p>
+      </div>
+    </section>
+
+    <section class="scene s5" data-name="Stack" style="--bg:#5b34f5; --fg:#fff8ec; --ac:#d9ff3a">
+      <div class="stage">
+        <p class="tag">05 &mdash; Stack</p>
+        <h2 class="s5-word"><span class="s5-row">Make</span> <span class="s5-row">it</span> <span class="s5-row">move</span></h2>
+        <p class="s5-end">That's the whole trick. Scroll up to rewind.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="outro">
+    <p>Placeholder copy, written for this demo. Fonts: Anton, Inter, Fraunces (OFL).</p>
+  </footer>
+
+  <div class="hud" aria-hidden="true">
+    <span class="hud-label">00 Intro</span>
+    <span class="hud-bar"><i></i></span>
+  </div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

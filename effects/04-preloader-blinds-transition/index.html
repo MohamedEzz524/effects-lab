@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>04 Dither preloader + blinds transition | Effects Lab</title>
+  <meta name="description" content="A Bayer-dithered preloader, a hero revealed by vertical blinds, and the same blinds as a page transition between hash routes." />
+</head>
+<body>
+  <!-- Preloader: dithered mascot, counter, dithered brand word. Removed once loaded. -->
+  <div class="preloader" aria-hidden="true">
+    <p class="pre-line"><span>Up where the pines thin out</span><span>we keep a fire lit</span><span>for whoever climbs</span></p>
+    <canvas class="pre-mascot"></canvas>
+    <div class="pre-meta">
+      <p><span class="pre-count">0</span>% loaded</p>
+      <p>Loading the lodge, please wait</p>
+    </div>
+    <canvas class="pre-brand"></canvas>
+  </div>
+
+  <!-- Blinds: bars are added in main.js. They cover the page on load and during route changes. -->
+  <div class="blinds" aria-hidden="true"></div>
+
+  <header class="site-head">
+    <a class="logo" href="#/">Vallmora</a>
+    <nav aria-label="Main">
+      <a href="#/" data-route="home">Lodge</a>
+      <a href="#/rooms" data-route="rooms">Rooms</a>
+      <a href="#/about" data-route="about">About</a>
+    </nav>
+  </header>
+
+  <main id="main"></main>
+  <p class="lab-sr" aria-live="polite" id="route-status"></p>
+
+  <!-- Page templates. The router clones one into <main>. -->
+  <template id="tpl-home">
+    <section class="hero" data-scene="dusk" data-seed="7">
+      <div class="scene-back" data-layer></div>
+      <h1 class="hero-title split" tabindex="-1">Vallmora</h1>
+      <div class="scene-front" data-layer></div>
+      <div class="hero-meta">
+        <p class="kicker" data-reveal>Mountain lodge &middot; 2,140 m</p>
+        <p class="lede" data-reveal>A slow house above the cloud line.</p>
+      </div>
+    </section>
+    <section class="copy">
+      <p class="copy-big">Fourteen rooms, one long table and a stove that has not gone out since the first snow. Leave the car at the trailhead; the last three kilometres are on foot.</p>
+      <dl class="facts">
+        <div><dt>Check-in</dt><dd>From 15:00</dd></div>
+        <div><dt>Rooms</dt><dd>14, all with a view</dd></div>
+        <div><dt>Season</dt><dd>June to March</dd></div>
+        <div><dt>Walk in</dt><dd>3 km, 50 min</dd></div>
+      </dl>
+      <a class="next-link" href="#/rooms">See the rooms <span aria-hidden="true">&rarr;</span></a>
+    </section>
+  </template>
+
+  <template id="tpl-rooms">
+    <section class="page-head" data-scene="night" data-seed="3">
+      <div class="scene-back" data-layer></div>
+      <h1 class="page-title split" tabindex="-1">Rooms</h1>
+      <div class="scene-front" data-layer></div>
+      <p class="kicker page-kicker" data-reveal>Four kinds of quiet</p>
+    </section>
+    <section class="rooms">
+      <article class="room" data-view="dawn" data-seed="11">
+        <div class="room-view"></div>
+        <div class="room-info"><h2>The Hayloft</h2><p>Under the roof beams, a bed built into the gable window.</p><span>from &euro;240 / night</span></div>
+      </article>
+      <article class="room" data-view="frost" data-seed="4">
+        <div class="room-view"></div>
+        <div class="room-info"><h2>North Gable</h2><p>Cold light all day, a deep bath and a wall of wool blankets.</p><span>from &euro;260 / night</span></div>
+      </article>
+      <article class="room" data-view="dusk" data-seed="19">
+        <div class="room-view"></div>
+        <div class="room-info"><h2>Stove Room</h2><p>The warmest room in the house, next to the kitchen chimney.</p><span>from &euro;220 / night</span></div>
+      </article>
+      <article class="room" data-view="night" data-seed="8">
+        <div class="room-view"></div>
+        <div class="room-info"><h2>The Lookout</h2><p>A glass corner on the top floor, facing the valley and the stars.</p><span>from &euro;310 / night</span></div>
+      </article>
+    </section>
+    <a class="next-link pad" href="#/about">About the house <span aria-hidden="true">&rarr;</span></a>
+  </template>
+
+  <template id="tpl-about">
+    <section class="page-head" data-scene="dawn" data-seed="5">
+      <div class="scene-back" data-layer></div>
+      <h1 class="page-title split" tabindex="-1">The House</h1>
+      <div class="scene-front" data-layer></div>
+      <p class="kicker page-kicker" data-reveal>Built by hand in 1931</p>
+    </section>
+    <section class="copy">
+      <p class="copy-big">Vallmora began as a shepherds' hut with one room and a hayloft. Three families added a wing each; we added hot water and kept the rest.</p>
+      <dl class="facts">
+        <div><dt>Built</dt><dd>1931</dd></div>
+        <div><dt>Altitude</dt><dd>2,140 m</dd></div>
+        <div><dt>Nearest road</dt><dd>3 km below</dd></div>
+        <div><dt>Wi-Fi</dt><dd>In the kitchen only</dd></div>
+      </dl>
+      <a class="next-link" href="#/">Back to the lodge <span aria-hidden="true">&rarr;</span></a>
+    </section>
+  </template>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
