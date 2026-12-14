@@ -29,8 +29,8 @@ function fit(el, width) {
 function fitAll() {
   const hero = $('[data-hero-mark]');
   fit(hero, hero.parentElement.clientWidth - 2 * parseFloat(getComputedStyle(hero.parentElement).paddingLeft));
-  const lm = $('[data-loader-mark]');
-  fit(lm, lm.parentElement.clientWidth);
+  const lm = $('[data-loader-mark]'); // gone once the preloader is removed
+  if (lm) fit(lm, lm.parentElement.clientWidth);
 }
 
 /* ---------- Cards ---------- */

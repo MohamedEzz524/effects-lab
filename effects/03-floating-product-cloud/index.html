@@ -4,82 +4,62 @@
   <meta charset="UTF-8" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%228%22 fill=%22%23ff4a1c%22/%3E%3C/svg%3E" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>03 Floating product cloud | Effects Lab</title>
-  <meta name="description" content="Product cutouts float at different depths around a one-line tagline, parallax with the cursor and fly past as you scroll, then a full-bleed panel rises over the cloud. Three.js." />
+  <title>03 Image tunnel hero + collection stack | Effects Lab</title>
+  <meta name="description" content="Rebuild of a catalogue hero: product photos rush out of a fogged tunnel and settle into a slow drift behind the headline, then full-bleed collections wipe up over each other on scroll. Three.js and GSAP." />
 </head>
 <body>
+  <header class="head">
+    <a class="logo" href="#">Ostra<sup>®</sup></a>
+    <nav class="pills" aria-label="Main">
+      <a href="#">Products</a><a href="#">About</a><a href="#">Projects</a><a href="#">Journal</a>
+    </nav>
+  </header>
+
   <main>
-    <section class="cloud" aria-label="Intro">
-      <div class="cloud-sticky">
-        <canvas class="cloud-canvas" aria-hidden="true"></canvas>
-        <div class="cloud-ui">
-          <p class="corner corner-tl">Ostra Objects<br />Street and garden furniture</p>
-          <p class="corner corner-tr"><span class="count">25</span> objects<br />in the 2027 range</p>
-          <h1 class="tagline">
-            <span class="line"><span>Objects for</span></span>
-            <span class="line"><span><em>unhurried</em> places.</span></span>
-          </h1>
-          <p class="corner corner-bl hint">Hover an object</p>
-          <p class="corner corner-br">Scroll <span class="cue" aria-hidden="true"></span></p>
+    <section class="hero">
+      <canvas class="tunnel" aria-hidden="true"></canvas>
+      <h1 class="hero-title" data-title>Objects for the places people share.</h1>
+    </section>
+
+    <section class="stack" data-stack aria-label="Collections">
+      <div class="stack-sticky">
+        <div class="stack-rail" aria-hidden="true">
+          <span class="rail-line"><span class="rail-progress" data-progress></span></span>
+          <p class="rail-label">Built to stay out</p>
+          <p class="rail-scroll">Scroll to explore ↓</p>
         </div>
-        <div class="tag" aria-hidden="true"><span class="tag-no"></span><span class="tag-name"></span></div>
+        <article class="col" data-col>
+          <div class="col-media"><div class="col-inner"><img data-src="c1" alt="A busy town square seen from above" /></div></div>
+          <div class="col-text">
+            <p class="col-idx">01</p>
+            <p class="col-tag">Urban</p>
+            <h2 class="col-title">Benches, bins and signs for squares that never empty</h2>
+            <a class="col-btn" href="#">See urban range</a>
+          </div>
+        </article>
+        <article class="col" data-col>
+          <div class="col-media"><div class="col-inner"><img data-src="c2" alt="A picnic table above misty hills" /></div></div>
+          <div class="col-text">
+            <p class="col-idx">02</p>
+            <p class="col-tag">Parks</p>
+            <h2 class="col-title">Tables and markers that weather every season</h2>
+            <a class="col-btn" href="#">See park range</a>
+          </div>
+        </article>
+        <article class="col" data-col>
+          <div class="col-media"><div class="col-inner"><img data-src="c3" alt="A wooden boardwalk with a steel rail along the coast" /></div></div>
+          <div class="col-text">
+            <p class="col-idx">03</p>
+            <p class="col-tag">Coast</p>
+            <h2 class="col-title">Rails and decking made for salt air</h2>
+            <a class="col-btn" href="#">See coast range</a>
+          </div>
+        </article>
       </div>
     </section>
 
-    <section class="panel" aria-labelledby="panel-title">
-      <div class="panel-art" aria-hidden="true">
-        <svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
-          <defs>
-            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#e9b98f" />
-              <stop offset=".55" stop-color="#f3d3ad" />
-              <stop offset="1" stop-color="#f6e3c7" />
-            </linearGradient>
-          </defs>
-          <rect width="1600" height="1000" fill="url(#sky)" />
-          <g data-depth="1">
-            <circle cx="1120" cy="420" r="120" fill="#f8e9cf" />
-            <circle cx="1120" cy="420" r="168" fill="#f8e9cf" opacity=".35" />
-          </g>
-          <g data-depth="2">
-            <path d="M0 620 C220 520 380 560 560 600 C760 640 900 520 1100 540 C1300 560 1440 620 1600 590 L1600 1000 L0 1000 Z" fill="#c98a63" />
-          </g>
-          <g data-depth="3">
-            <path d="M0 700 C200 650 420 700 640 690 C880 680 1040 620 1260 660 C1420 690 1520 720 1600 710 L1600 1000 L0 1000 Z" fill="#8c9c78" />
-            <g fill="#5e7a45">
-              <rect x="318" y="600" width="8" height="70" /><circle cx="322" cy="590" r="38" />
-              <rect x="1378" y="610" width="8" height="70" /><circle cx="1382" cy="598" r="44" />
-              <rect x="1448" y="630" width="6" height="50" /><circle cx="1451" cy="622" r="28" />
-            </g>
-          </g>
-          <g data-depth="4">
-            <path d="M0 800 C260 760 520 790 800 780 C1080 770 1300 740 1600 770 L1600 1000 L0 1000 Z" fill="#2f4a3a" />
-            <g fill="#1f3328">
-              <rect x="700" y="736" width="200" height="12" rx="4" />
-              <rect x="700" y="752" width="200" height="10" rx="4" />
-              <rect x="712" y="748" width="8" height="40" /><rect x="880" y="748" width="8" height="40" />
-              <rect x="706" y="712" width="188" height="10" rx="4" />
-              <rect x="1040" y="700" width="10" height="90" rx="5" /><rect x="1030" y="700" width="30" height="16" rx="4" fill="#d9a23c" />
-            </g>
-          </g>
-        </svg>
-      </div>
-      <div class="panel-content">
-        <p class="eyebrow">Collection 2027</p>
-        <h2 id="panel-title">Made for the places people <em>linger.</em></h2>
-        <p class="panel-copy">Benches, lamps and planters built for parks, plazas and courtyards. Solid timber, powder-coated steel, ten-year finish.</p>
-        <a class="btn" href="#">View the collection <span aria-hidden="true">&rarr;</span></a>
-      </div>
-    </section>
-
-    <section class="index" aria-labelledby="index-title">
-      <h2 id="index-title">Index</h2>
-      <ol class="index-list">
-        <li>Linden Chair</li><li>Common Bench</li><li>Arc Floor Lamp</li><li>Fern Planter</li>
-        <li>Wayfinder Post</li><li>Milk Stool</li><li>Plaza Table</li><li>Glow Bollard</li>
-        <li>Tidy Bin</li><li>Bell Pendant</li><li>Pod Vessel</li><li>Loop Rack</li>
-      </ol>
-      <p class="note">Ostra Objects is a made-up brand for an Effects Lab demo. Every object is drawn in code with Canvas 2D and placed with Three.js.</p>
+    <section class="outro">
+      <p>Ostra Objects is a made-up brand for an Effects Lab demo. Photos from Unsplash.</p>
     </section>
   </main>
 
