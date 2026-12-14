@@ -1,5 +1,5 @@
 [
-  { "slug": "01-letter-window-intro", "title": "Letter-window intro + product hover", "credit": "Outfit by ++hellohello", "url": "https://outfit.hellohello.is/", "tags": ["Hero intro", "Hover"], "use": "Product grids, collection pages" },
+  { "slug": "01-letter-window-intro", "title": "Photo-stack preloader + product grid", "credit": "Outfit by ++hellohello", "url": "https://outfit.hellohello.is/", "tags": ["Hero intro", "Hover"], "use": "Product grids, collection pages" },
   { "slug": "02-product-hero-slider", "title": "Product hero slider with flying ingredients", "credit": "Bucks Sauce", "url": "https://buckssauce.com/", "tags": ["Product reveal", "Text", "Marquee"], "use": "PDP or home hero for food, beauty, perfume" },
   { "slug": "03-floating-product-cloud", "title": "Floating product cloud hero", "credit": "Floema by Bürocratik", "url": "https://floema.com/en", "tags": ["WebGL", "Scroll"], "use": "Home hero for furniture, home, objects" },
   { "slug": "04-preloader-blinds-transition", "title": "Dithered preloader, blinds reveal, page transition", "credit": "Son Daven by The First The Last", "url": "https://sondaven.com/en", "tags": ["Hero intro", "Page transition"], "use": "Agency sites, hotel and brand stores" },

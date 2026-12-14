@@ -6,7 +6,7 @@ Motion and interaction effects from award-winning sites, rebuilt from scratch by
 
 | # | Effect | Inspired by |
 |---|---|---|
-| 01 | [Letter-window intro + product hover](effects/01-letter-window-intro/) | [Outfit by ++hellohello](https://outfit.hellohello.is/) |
+| 01 | [Photo-stack preloader + product grid](effects/01-letter-window-intro/) | [Outfit by ++hellohello](https://outfit.hellohello.is/) |
 | 02 | [Product hero slider with flying ingredients](effects/02-product-hero-slider/) | [Bucks Sauce](https://buckssauce.com/) |
 | 03 | [Floating product cloud hero](effects/03-floating-product-cloud/) | [Floema by Bürocratik](https://floema.com/en) |
 | 04 | [Dithered preloader, blinds reveal, page transition](effects/04-preloader-blinds-transition/) | [Son Daven by The First The Last](https://sondaven.com/en) |

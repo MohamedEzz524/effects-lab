@@ -1,365 +1,376 @@
+import '../../shared/lab.css';
 import './style.css';
-import { gsap, ScrollTrigger, labBar, initLenis, reducedMotion, isTouch } from '../../shared/lab.js';
+import { gsap, ScrollTrigger, initLenis, labBar, reducedMotion, isTouch } from '../../shared/lab.js';
 import { SplitText } from 'gsap/SplitText';
-import { products, bottleSVG, ingredientSVG, layoutFor } from './products.js';
+import { CustomEase } from 'gsap/CustomEase';
+import { products, introFoods, media } from './products.js';
 
-gsap.registerPlugin(SplitText);
+gsap.registerPlugin(SplitText, CustomEase);
 
-labBar({
-  title: '02 Product hero slider',
-  credit: 'Bucks Sauce',
-  creditUrl: 'https://buckssauce.com/',
-});
+labBar({ title: '02 Product hero slider', credit: 'Bucks Sauce', creditUrl: 'https://buckssauce.com/' });
 
 const RM = reducedMotion();
-const TOUCH = isTouch();
-const root = document.documentElement;
-const $ = (s, el = document) => el.querySelector(s);
-const pad = (n) => String(n).padStart(2, '0');
+const desktop = () => window.innerWidth >= 1024;
 
-const hero = $('.hero');
-const stage = $('.stage');
-const disc = $('.disc');
-const bottleBox = $('.bottle');
-const back = $('.ings-back');
-const front = $('.ings-front');
-const bigword = $('.bigword');
+// Motion tokens measured on the reference (seconds / eases).
+const D = { fast: 0.3, base: 0.5, slow: 0.8, title: 0.48, bigCopy: 1.25 };
+const E = { base: 'power2.out', inOut: 'power2.inOut', backUi: 'back.out(1.2)', backLow: 'back.out(1.4)', backBase: 'back.out(1.7)', backMed: 'back.out(2.5)' };
+// Overshoot to ~1.1 at 20%, a small dip, then settle.
+CustomEase.create('bigCopy', 'M0,0 C0.084,0.61 0.1,1.09 0.2,1.1 0.306,1.11 0.295,0.978 0.386,0.978 0.444,0.978 0.477,1 0.519,1 0.619,1 0.888,1 1,1');
 
-let current = 0;
-let changeTl = null;
-const pointer = { x: 0, y: 0 }; // normalised -1..1, read by new ingredients
-let live = []; // ingredient nodes on stage: { outer, inner, art, depth, xTo, yTo }
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
-const lenis = initLenis();
+/* ---------- Logo (our own mark: two flames over a five-letter wordmark) ---------- */
+function logoSVG() {
+  const letters = 'RUFFO'.split('').map((ch, i) =>
+    `<text class="lg-letter" x="${48 + i * 26}" y="98" text-anchor="middle">${ch}</text>`).join('');
+  return `<svg viewBox="0 0 200 140" role="img" aria-label="Ruffo Sauce Co.">
+    <g fill="currentColor" font-family="Anton, Impact, sans-serif">
+      <path class="lg-horn-l" d="M70 52c-12-8-14-24-4-38 2 10 8 14 14 18 6 4 8 12 4 20-4-4-8-4-14 0z"/>
+      <path class="lg-horn-r" d="M130 52c12-8 14-24 4-38-2 10-8 14-14 18-6 4-8 12-4 20 4-4 8-4 14 0z"/>
+      <circle cx="100" cy="46" r="9"/>
+      <g font-size="50">${letters}</g>
+      <text class="lg-sauce" x="100" y="122" font-size="13" text-anchor="middle" letter-spacing="4">SAUCE CO.</text>
+    </g></svg>`;
+}
+$('.logo').innerHTML = logoSVG();
+$('.launch-logo').innerHTML = logoSVG();
 
-// ---------- Palette: CSS variables tweened on :root ----------
-function setPalette(p, duration = 0) {
-  const vars = { '--bg': p.bg, '--disc': p.disc, '--glow': p.glow, '--sauce': p.sauce };
-  if (!duration) gsap.set(root, vars);
-  else gsap.to(root, { ...vars, duration, ease: 'power2.inOut' });
+/* ---------- Banner marquee: ~45px/s to the left ---------- */
+{
+  const bolt = '<svg viewBox="0 0 10 14" aria-hidden="true"><path fill="currentColor" d="M6 0 0 8h4l-1 6 7-9H6z"/></svg>';
+  const item = '<span class="banner-item">Free shipping on <b>two bottles</b> or more ' + bolt + '</span>';
+  const strip = item.repeat(8);
+  const track = $('.banner-track');
+  track.innerHTML = `<div style="display:flex">${strip}</div><div style="display:flex" aria-hidden="true">${strip}</div>`;
+  if (!RM) {
+    const half = track.firstElementChild.offsetWidth || 2000;
+    gsap.to(track, { x: -half, duration: half / 45, ease: 'none', repeat: -1 });
+  }
 }
 
-// ---------- Static UI ----------
-const dots = $('.dots');
-dots.innerHTML = products
-  .map((p, i) => `<button type="button" role="tab" aria-label="${p.name}" data-i="${i}"><span></span></button>`)
-  .join('');
-$('.info-total').textContent = pad(products.length);
+/* ---------- Build the slider ---------- */
+const stage = $('[data-stage]');
+const bottlesEl = $('[data-bottles]');
+const backEl = $('[data-back]');
+const frontEl = $('[data-front]');
+const labelSVG = (p) => {
+  const words = p.name.toUpperCase().split(' ');
+  const lines = words.length > 2 ? [words.slice(0, -1).join(' '), words.at(-1)] : words;
+  return `<svg class="label" viewBox="0 0 100 104" aria-hidden="true">
+    <rect x="1" y="1" width="98" height="102" rx="4" fill="#15100b" stroke="#f5e4c7" stroke-width=".6"/>
+    <g fill="#f5e4c7" font-family="Anton, Impact, sans-serif" text-anchor="middle">
+      <text x="50" y="30" font-size="22">RUFFO</text>
+      <text x="50" y="40" font-size="5.5" letter-spacing="2">SAUCE CO.</text>
+      ${lines.map((l, i) => `<text x="50" y="${62 + i * 15}" font-size="${l.length > 9 ? 11 : 14}" fill="${p.color}">${l}</text>`).join('')}
+      <text x="50" y="96" font-size="4.5" letter-spacing="1.5">SMALL BATCH HOT SAUCE</text>
+    </g></svg>`;
+};
 
-function setInfo(i) {
-  const p = products[i];
-  $('.info-idx').textContent = pad(i + 1);
-  $('.info-name').textContent = p.name;
-  $('.info-notes').textContent = p.notes;
-  $('.buy-price').textContent = p.price;
-  $('.heat').innerHTML =
-    `<span class="lab-sr">Heat ${p.heat} of 5</span>` +
-    Array.from({ length: 5 }, (_, k) => `<i class="${k < p.heat ? 'on' : ''}" aria-hidden="true"></i>`).join('');
-  dots.querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-selected', String(k === i)));
-}
-
-// ---------- Bottle, big word, ingredients ----------
-function makeBottle(i) {
+const fruitEl = (f) => {
   const el = document.createElement('div');
-  el.className = 'bottle-item';
-  el.innerHTML = bottleSVG(products[i], i);
-  bottleBox.append(el);
+  el.className = `fruit slot-${f.slot}`;
+  el.innerHTML = `<div class="float"><div class="para"><img src="${f.src}" alt="" draggable="false" /></div></div>`;
   return el;
-}
+};
 
-function makeWord(i) {
-  const el = document.createElement('span');
-  el.textContent = products[i].word;
-  bigword.append(el);
-  return el;
-}
-
-// Three nested layers per ingredient so tweens never fight over x/y:
-// outer = pointer parallax, inner = burst in/out, art = idle bob.
-function makeIngredients(i) {
-  return layoutFor(i).map((ing) => {
-    const outer = document.createElement('div');
-    outer.className = 'ing';
-    outer.style.cssText = `left:${ing.x}%;top:${ing.y}%;--s:${ing.s}`;
-    outer.innerHTML = `<div class="ing-in"><div class="ing-art">${ingredientSVG(ing)}</div></div>`;
-    (ing.front ? front : back).append(outer);
-    const node = {
-      outer, ing,
-      inner: outer.firstElementChild,
-      art: outer.firstElementChild.firstElementChild,
-      depth: ing.depth,
-    };
-    if (!TOUCH && !RM) {
-      node.xTo = gsap.quickTo(outer, 'x', { duration: 0.9, ease: 'power3' });
-      node.yTo = gsap.quickTo(outer, 'y', { duration: 0.9, ease: 'power3' });
-      node.xTo(pointer.x * 34 * node.depth);
-      node.yTo(pointer.y * 26 * node.depth);
-    }
-    gsap.set(node.inner, { rotation: ing.r });
-    return node;
+const bottles = [], fronts = [], backs = [];
+products.forEach((p) => {
+  const b = document.createElement('div');
+  b.className = 'bottle';
+  b.innerHTML = `<img src="${media.bottle}" alt="${p.name} hot sauce bottle" draggable="false" />${labelSVG(p)}`;
+  bottlesEl.append(b);
+  bottles.push(b);
+  const fr = [], bk = [];
+  p.fruits.forEach((f) => {
+    const el = fruitEl(f);
+    (f.slot.startsWith('front') ? frontEl : backEl).append(el);
+    (f.slot.startsWith('front') ? fr : bk).push(el);
   });
-}
-
-function bob(node) {
-  if (RM) return;
-  node.bob = gsap.to(node.art, {
-    y: gsap.utils.random(-10, -4),
-    rotation: gsap.utils.random(-7, 7),
-    duration: gsap.utils.random(2.2, 3.4),
-    ease: 'sine.inOut', yoyo: true, repeat: -1,
-  });
-}
-
-function removeNodes(nodes) {
-  nodes.forEach((n) => { n.bob?.kill(); n.outer.remove(); });
-}
-
-// Offset (px) from an ingredient's slot to the centre of the stage.
-const toCentre = (ing) => ({
-  x: ((50 - ing.x) / 100) * stage.offsetWidth,
-  y: ((50 - ing.y) / 100) * stage.offsetHeight,
+  fronts.push(fr);
+  backs.push(bk);
 });
 
-// ---------- The change ----------
-function go(next, dir = next > current ? 1 : -1) {
-  next = (next + products.length) % products.length;
-  if (next === current) return;
-  // A change mid-flight jumps to its end, so rapid clicks never stack up.
-  if (changeTl) changeTl.progress(1);
+const numsEl = $('[data-numbers]');
+const namesEl = $('[data-names]');
+numsEl.innerHTML = products.map((_, i) => `<span>${i + 1}</span>`).join('');
+namesEl.innerHTML = products.map((p) => `<span>${p.name}</span>`).join('');
+const nums = [...numsEl.children];
+const names = [...namesEl.children];
 
-  const p = products[next];
-  const oldBottle = bottleBox.querySelector('.bottle-item');
-  const oldWord = bigword.querySelector('span');
-  const oldNodes = live;
-  current = next;
-  setInfo(next);
+const arrowIcon = '<svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3 11h15M12 5l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const [prevBtn, nextBtn] = $$('[data-arrow]');
+[prevBtn, nextBtn].forEach((btn, i) => {
+  btn.innerHTML = `<span class="ic ic-1">${arrowIcon}</span><span class="ic ic-2" style="opacity:0">${arrowIcon}</span>`;
+  const dir = i === 0 ? -1 : 1;
+  const [a, b] = $$('.ic', btn);
+  btn.addEventListener('pointerenter', () => {
+    if (RM || isTouch()) return;
+    gsap.to(a, { xPercent: 160 * dir, opacity: 0, duration: D.fast, ease: E.base, overwrite: true });
+    gsap.fromTo(b, { xPercent: -160 * dir, opacity: 0 }, { xPercent: 0, opacity: 1, duration: D.fast, ease: E.base, overwrite: true });
+  });
+  btn.addEventListener('pointerleave', () => {
+    if (RM || isTouch()) return;
+    gsap.to(a, { xPercent: 0, opacity: 1, duration: D.fast, ease: E.base, overwrite: true });
+    gsap.to(b, { opacity: 0, duration: D.fast, ease: E.base, overwrite: true });
+  });
+  btn.addEventListener('pointerdown', () => gsap.to(btn, { scale: 0.92, duration: 0.15, ease: E.base }));
+  btn.addEventListener('pointerup', () => gsap.to(btn, { scale: 1, duration: D.base, ease: E.backMed }));
+  btn.addEventListener('pointercancel', () => gsap.to(btn, { scale: 1, duration: D.base, ease: E.base }));
+});
+$$('.ic').forEach((s) => Object.assign(s.style, { gridArea: '1 / 1', display: 'grid' }));
 
-  const newBottle = makeBottle(next);
-  const newWord = makeWord(next);
-  live = makeIngredients(next);
+const slider = $('[data-slider]');
+const disc = $('[data-disc]');
+const discInner = $('[data-disc-inner]');
+const topBar = $('[data-top-bar]');
+const midRule = $('[data-middle-bar]');
+const bottomBar = $('[data-bottom-bar]');
+const title = $('[data-title]');
 
+let index = 0;
+let busy = true; // held until the hero intro ends, so a click mid-intro cannot race it
+const allFruits = (i) => [...fronts[i], ...backs[i]];
+
+// Hide everything that is not the current product.
+products.forEach((_, i) => {
+  if (i === index) return;
+  gsap.set([bottles[i], ...allFruits(i), nums[i], names[i]], { opacity: 0 });
+});
+gsap.set(discInner, { backgroundColor: products[index].color });
+gsap.set(bottles[index], { rotate: 5 });
+
+/* ---------- Floating cutouts: sine float, scroll parallax, pull toward the mouse ---------- */
+const pulls = [];
+function setupFruit(el) {
+  const float = $('.float', el);
+  const para = $('.para', el);
+  const a = Math.random();
+  const amp = 25 * a, rot = 5 * a;
+  gsap.fromTo(float, { yPercent: -amp, rotation: -rot }, { yPercent: amp, rotation: rot, duration: 3 + 2 * Math.random(), ease: 'sine.inOut', repeat: -1, yoyo: true });
+  const speed = 2.5 * (0.15 + 0.35 * Math.random());
+  gsap.to(para, { yPercent: -50 * speed, ease: 'none', scrollTrigger: { trigger: el, start: 'top bottom', end: 'bottom top', scrub: true, invalidateOnRefresh: true } });
+  pulls.push({
+    el,
+    max: 80 * (0.3 + 0.7 * Math.random()),
+    qx: gsap.quickTo(para, 'x', { duration: 1.8, ease: 'power1.out' }),
+    qy: gsap.quickTo(para, 'y', { duration: 1.8, ease: 'power1.out' }),
+  });
+}
+if (!RM) {
+  [...fronts.flat(), ...backs.flat()].forEach(setupFruit);
+  if (!isTouch()) {
+    window.addEventListener('mousemove', (e) => {
+      for (const p of pulls) {
+        const r = p.el.getBoundingClientRect();
+        const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+        const k = Math.max(0, 1 - Math.hypot(dx, dy) / 1000);
+        const o = k * k * p.max;
+        if (o > 0.1) { const ang = Math.atan2(dy, dx); p.qx(-Math.cos(ang) * o); p.qy(-Math.sin(ang) * o); }
+        else { p.qx(0); p.qy(0); }
+      }
+    });
+  }
+}
+
+/* ---------- Disc breathing ---------- */
+const breathe = gsap.to(disc, { scale: 0.9, ease: E.inOut, duration: 2, repeat: -1, yoyo: true, paused: true });
+
+/* ---------- Title split ---------- */
+function splitTitle(el) {
+  return SplitText.create(el, { type: 'lines,words,chars', wordsClass: 'word', charsClass: 'char', linesClass: 'line' });
+}
+function titleIn(el, tl, pos = '<') {
+  const split = splitTitle(el);
+  tl.set(split.chars, { opacity: 0, y: 60, scaleX: 0.8, scaleY: 0.5 }, pos);
+  tl.set(el, { opacity: 1 }, '<');
+  tl.to(split.chars, { opacity: 1, scaleX: 1, scaleY: 1, y: 0, duration: D.title, stagger: 0.028, ease: E.backBase }, '<');
+  return split;
+}
+
+/* ---------- Hero intro (runs when the launch opens) ---------- */
+function heroIntro() {
+  const tl = gsap.timeline({ defaults: { duration: D.slow, ease: E.backLow } });
+  titleIn(title, tl, 0);
+  tl.to(slider, { opacity: 1, duration: D.fast, ease: E.base }, '<50%');
+  tl.fromTo(disc, { scale: 0 }, { scale: 1, duration: D.slow, ease: E.backUi }, '<');
+  tl.fromTo(bottles[index], { scale: 0.25, yPercent: 10, rotate: -5 }, { scale: 1, yPercent: 0, rotate: 5, duration: D.slow, ease: 'back.out(1.1)' }, '<10%');
+  tl.fromTo(topBar, { opacity: 0, y: 16 }, { opacity: 1, y: 0 }, '<');
+  tl.fromTo(midRule, { opacity: 0 }, { opacity: 1 }, '<');
+  tl.fromTo(allFruits(index), { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: D.base, ease: E.base, stagger: { from: 'random', amount: 0.15 } }, '<25%');
+  tl.fromTo([prevBtn, nextBtn], { opacity: 0, scale: 0 }, { opacity: 1, scale: 1, duration: D.base, ease: desktop() ? E.backMed : E.base }, '<25%');
+  tl.fromTo(bottomBar, { opacity: 0, y: 16 }, { opacity: 1, y: 0 }, '<');
+  tl.call(() => { busy = false; breathe.play(); });
+}
+
+/* ---------- Change product ---------- */
+function go(dir) {
+  if (busy) return;
+  const prev = index;
+  index = (index + dir + products.length) % products.length;
+  const next = index;
   if (RM) {
-    // Calm version: a short cross-fade, nothing flies.
-    setPalette(p, 0.4);
-    changeTl = gsap.timeline({ onComplete: () => { oldBottle?.remove(); oldWord?.remove(); removeNodes(oldNodes); } })
-      .to([oldBottle, oldWord, ...oldNodes.map((n) => n.outer)], { autoAlpha: 0, duration: 0.3 }, 0)
-      .from([newBottle, newWord, ...live.map((n) => n.outer)], { autoAlpha: 0, duration: 0.4 }, 0.1);
+    gsap.set([bottles[prev], ...allFruits(prev), nums[prev], names[prev]], { opacity: 0 });
+    gsap.set([bottles[next], ...allFruits(next), nums[next], names[next]], { opacity: 1, scale: 1 });
+    gsap.set([numsEl, namesEl], { yPercent: -100 * next });
+    gsap.set(discInner, { backgroundColor: products[next].color });
     return;
   }
-
-  setPalette(p, 0.9);
-  const tl = gsap.timeline({
-    defaults: { overwrite: 'auto' },
-    onComplete: () => {
-      oldBottle?.remove(); oldWord?.remove(); removeNodes(oldNodes);
-      changeTl = null;
-    },
-  });
-  changeTl = tl;
-
-  // Old ingredients fly outward and fade.
-  oldNodes.forEach((n, k) => {
-    n.bob?.kill();
-    const c = toCentre(n.ing);
-    tl.to(n.inner, {
-      x: -c.x * 0.9, y: -c.y * 0.9, scale: 0.4, rotation: `+=${dir * 120}`, autoAlpha: 0,
-      duration: 0.55, ease: 'power3.in',
-    }, k * 0.02);
-  });
-
-  // Bottle: old one tips and slides out, new one swings in from the other side.
-  if (oldBottle) {
-    tl.to(oldBottle, { xPercent: -dir * 130, yPercent: 6, rotation: -dir * 26, autoAlpha: 0, duration: 0.7, ease: 'power3.in' }, 0);
-  }
-  tl.fromTo(newBottle,
-    { xPercent: dir * 130, yPercent: -4, rotation: dir * 22, autoAlpha: 0 },
-    { xPercent: 0, yPercent: 0, rotation: 0, autoAlpha: 1, duration: 1.2, ease: 'expo.out' }, 0.42);
-
-  // Disc gives a small squash as the bottle lands.
-  tl.fromTo(disc, { scale: 0.86 }, { scale: 1, duration: 1.3, ease: 'elastic.out(1, 0.55)' }, 0.38);
-
-  // Big word: old rolls up and out of its mask, new rolls in.
-  if (oldWord) tl.to(oldWord, { yPercent: -dir * 105, duration: 0.7, ease: 'power3.in' }, 0);
-  tl.fromTo(newWord, { yPercent: dir * 105 }, { yPercent: 0, duration: 1.1, ease: 'expo.out' }, 0.5);
-
-  // New ingredients burst out from behind the bottle to their slots.
-  live.forEach((n, k) => {
-    const c = toCentre(n.ing);
-    tl.fromTo(n.inner,
-      { x: c.x, y: c.y, scale: 0.15, rotation: n.ing.r - dir * 140, autoAlpha: 0 },
-      {
-        x: 0, y: 0, scale: 1, rotation: n.ing.r, autoAlpha: 1,
-        duration: 1.3, ease: 'expo.out',
-        onComplete: () => bob(n),
-      }, 0.55 + k * 0.035);
-  });
-
-  // Info copy swap.
-  tl.fromTo('.info-name, .info-notes, .heat, .buy', { y: 14, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.7, ease: 'power3.out', stagger: 0.05 }, 0.45);
+  breathe.pause();
+  const s0 = Number(gsap.getProperty(disc, 'scale')) || 1;
+  busy = true;
+  const tl = gsap.timeline({ delay: 0.1, onComplete: () => { busy = false; breathe.restart(true); } });
+  tl.addLabel('start');
+  tl.to([prevBtn, nextBtn], { scale: 0, duration: 0.45, ease: E.base }, 'start');
+  tl.to(bottles[prev], { scale: 0.25, xPercent: 100 * dir, rotate: 15 * dir, duration: 0.9, ease: E.base }, 'start');
+  tl.to(bottles[prev], { opacity: 0, duration: 0.45 }, 'start+=0.25');
+  tl.fromTo(disc, { scale: s0 }, { scale: 0.5, duration: 0.36, ease: 'back.in(1.1)' }, 'start');
+  tl.to(allFruits(prev), { scale: 0, opacity: 0, duration: 0.72, ease: E.base }, '<');
+  tl.to([names[prev], nums[prev]], { opacity: 0, duration: 0.45, ease: 'power2.in' }, 'start');
+  tl.to(bottles[next], { opacity: 1, duration: 0.45 }, 'start');
+  tl.fromTo(bottles[next], { scale: 0.25, xPercent: -100 * dir, rotate: -15 * dir }, { scale: 1, xPercent: 0, rotate: 5, duration: 0.9, ease: E.base }, '<');
+  tl.to(disc, { scale: 1, duration: 0.54, ease: 'back.out(2)' }, 'start+=0.36');
+  tl.to(discInner, { backgroundColor: products[next].color, ease: E.base, duration: 0.9 }, '<');
+  tl.fromTo(allFruits(next), { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.72, stagger: 0.12, ease: E.base }, '<');
+  tl.fromTo([names[next], nums[next]], { opacity: 0 }, { opacity: 1, duration: 0.9, ease: E.base }, 'start');
+  tl.to([namesEl, numsEl], { yPercent: -100 * next, duration: 0.9, ease: E.base }, '<');
+  tl.to([prevBtn, nextBtn], { scale: 1, duration: 0.45, ease: desktop() ? E.backMed : E.base });
 }
-
-// ---------- First paint ----------
-setPalette(products[0]);
-setInfo(0);
-makeBottle(0);
-makeWord(0);
-live = makeIngredients(0);
-
-function intro() {
-  if (RM) { live.forEach(bob); return; }
-  const tl = gsap.timeline({ delay: 0.15 });
-  tl.from('.hero-title, .eyebrow', { y: 24, autoAlpha: 0, duration: 0.9, ease: 'power3.out', stagger: 0.08 })
-    .from(disc, { scale: 0, duration: 1.2, ease: 'expo.out' }, 0.1)
-    .from(bigword.querySelector('span'), { yPercent: 105, duration: 1.2, ease: 'expo.out' }, 0.2)
-    .from('.bottle-item', { yPercent: 40, autoAlpha: 0, rotation: -8, duration: 1.3, ease: 'expo.out' }, 0.35)
-    .from('.hero-bottom > *', { y: 20, autoAlpha: 0, duration: 0.8, ease: 'power3.out', stagger: 0.08 }, 0.6);
-  live.forEach((n, k) => {
-    const c = toCentre(n.ing);
-    tl.from(n.inner, {
-      x: c.x, y: c.y, scale: 0.15, rotation: n.ing.r - 140, autoAlpha: 0,
-      duration: 1.4, ease: 'expo.out', onComplete: () => bob(n),
-    }, 0.6 + k * 0.04);
+prevBtn.addEventListener('click', () => go(-1));
+nextBtn.addEventListener('click', () => go(1));
+window.addEventListener('keydown', (e) => {
+  if (e.target.closest('input, textarea')) return;
+  if (e.key === 'ArrowRight') go(1);
+  if (e.key === 'ArrowLeft') go(-1);
+});
+{ // Swipe on the stage for touch.
+  let x0 = null;
+  stage.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') x0 = e.clientX; });
+  stage.addEventListener('pointerup', (e) => {
+    if (x0 === null) return;
+    const dx = e.clientX - x0; x0 = null;
+    if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
   });
 }
 
-// ---------- Controls: arrows, dots, keys, swipe ----------
-$('.prev').addEventListener('click', () => go(current - 1, -1));
-$('.next').addEventListener('click', () => go(current + 1, 1));
-dots.addEventListener('click', (e) => {
-  const b = e.target.closest('button');
-  if (b) go(Number(b.dataset.i));
-});
-$('.buy').addEventListener('click', (e) => e.preventDefault());
-
-document.addEventListener('keydown', (e) => {
-  if (e.target.closest('input, textarea, select')) return;
-  if (hero.getBoundingClientRect().bottom < 120) return; // only while the hero is on screen
-  if (e.key === 'ArrowRight') go(current + 1, 1);
-  if (e.key === 'ArrowLeft') go(current - 1, -1);
-});
-
-// Swipe / drag on the stage. touch-action: pan-y keeps vertical scroll native.
-let drag = null;
-hero.addEventListener('pointerdown', (e) => {
-  if (e.target.closest('button, a')) return;
-  drag = { x: e.clientX, y: e.clientY };
-});
-window.addEventListener('pointerup', (e) => {
-  if (!drag) return;
-  const dx = e.clientX - drag.x;
-  const dy = e.clientY - drag.y;
-  drag = null;
-  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-    dx < 0 ? go(current + 1, 1) : go(current - 1, -1);
-  }
-});
-window.addEventListener('pointercancel', () => (drag = null));
-
-// ---------- Pointer parallax (desktop only) ----------
-if (!TOUCH && !RM) {
-  const bx = gsap.quickTo(bottleBox, 'x', { duration: 1, ease: 'power3' });
-  const br = gsap.quickTo(bottleBox, 'rotation', { duration: 1, ease: 'power3' });
-  const dx = gsap.quickTo(disc, 'x', { duration: 1.2, ease: 'power3' });
-  const dy = gsap.quickTo(disc, 'y', { duration: 1.2, ease: 'power3' });
-  const wx = gsap.quickTo(bigword, 'x', { duration: 1.4, ease: 'power3' });
-  hero.addEventListener('pointermove', (e) => {
-    pointer.x = (e.clientX / innerWidth - 0.5) * 2;
-    pointer.y = (e.clientY / innerHeight - 0.5) * 2;
-    bx(pointer.x * -10); br(pointer.x * 2.5);
-    dx(pointer.x * 12); dy(pointer.y * 10);
-    wx(pointer.x * -28);
-    live.forEach((n) => { n.xTo?.(pointer.x * 34 * n.depth); n.yTo?.(pointer.y * 26 * n.depth); });
-  });
+/* ---------- Big copy: words tumble in once 25% visible ---------- */
+const big = $('[data-big-copy]');
+$$('[data-ico]', big).forEach((img) => { img.src = media[img.dataset.ico]; });
+function onceInView(el, fn, threshold = 0.25) {
+  const io = new IntersectionObserver((entries) => {
+    if (entries.some((e) => e.isIntersecting)) { io.disconnect(); fn(); }
+  }, { threshold });
+  io.observe(el);
 }
-
-// ---------- Marquee: infinite, pauses on hover, follows scroll direction ----------
-const STAR = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 0 L12 8 L20 10 L12 12 L10 20 L8 12 L0 10 L8 8 Z"/></svg>';
-const msgs = ['Free shipping over $40', 'Berry Smoke is back', 'Cooked in batches of 200', 'Heat scale 1 to 5', 'No gums, no fillers'];
-const group = `<div class="marquee-group">${[...msgs, ...msgs].map((m) => `<span>${m}</span>${STAR}`).join('')}</div>`;
-const track = $('.marquee-track');
-track.innerHTML = group + group.replace('class="marquee-group"', 'class="marquee-group" aria-hidden="true"');
-
 if (!RM) {
-  const loop = gsap.to(track, { xPercent: -50, ease: 'none', duration: 28, repeat: -1 });
-  loop.totalTime(loop.duration() * 500); // headroom so it can also run backwards
-  let dir = 1;
-  let hovering = false;
-  const marquee = $('.marquee');
-  marquee.addEventListener('pointerenter', (e) => {
-    if (e.pointerType !== 'mouse') return;
-    hovering = true;
-    gsap.to(loop, { timeScale: 0, duration: 0.5, ease: 'power2.out', overwrite: true });
-  });
-  marquee.addEventListener('pointerleave', () => {
-    hovering = false;
-    gsap.to(loop, { timeScale: dir, duration: 0.6, ease: 'power2.in', overwrite: true });
-  });
-  ScrollTrigger.create({
-    start: 0, end: 'max',
-    onUpdate(self) {
-      if (hovering) return;
-      dir = self.direction;
-      const boost = 1 + Math.min(Math.abs(self.getVelocity()) / 700, 4);
-      gsap.to(loop, {
-        timeScale: dir * boost, duration: 0.2, overwrite: true,
-        onComplete: () => gsap.to(loop, { timeScale: dir, duration: 0.9, ease: 'power2.out' }),
-      });
-    },
-  });
+  const split = SplitText.create(big, { type: 'words', wordsClass: 'word' });
+  const targets = [...split.words, ...$$('.ico', big)];
+  gsap.set(targets, { opacity: 0, y: 100, scaleX: 0.5, scaleY: 1.5, rotation: 'random(-30, 30)' });
+  onceInView(big, () => gsap.to(targets, { opacity: 1, y: 0, scaleX: 1, scaleY: 1, rotation: 0, delay: 0.1, duration: D.bigCopy, stagger: 0.035, ease: 'bigCopy' }));
+
+  const closer = $('[data-title-scroll]');
+  gsap.set(closer, { opacity: 0 });
+  onceInView(closer, () => titleIn(closer, gsap.timeline(), 0));
 }
 
-// ---------- Lineup cards ----------
-const list = $('.lineup-grid');
-list.innerHTML = products
-  .map((p, i) => `
-  <li class="card" style="--c:${p.disc};--b:${p.bg}">
-    <button type="button" data-i="${i}" aria-label="Show ${p.name} in the hero">
-      <span class="card-media"><span class="card-disc"></span><span class="card-bottle">${bottleSVG(p, i)}</span></span>
-      <span class="card-info"><span>${p.name}</span><span>${p.price}</span></span>
-      <span class="card-notes">${p.notes}</span>
-    </button>
-  </li>`)
-  .join('');
-list.addEventListener('click', (e) => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  const i = Number(b.dataset.i);
-  const show = () => go(i);
-  if (lenis) lenis.scrollTo(0, { duration: 1.2, onComplete: show });
-  else { window.scrollTo(0, 0); show(); }
-});
+/* ---------- Launch intro: circles burst, logo and food fly out, a hole opens ---------- */
+const lenis = initLenis({ smoothWheel: true });
+const launch = $('.launch');
+const hero = $('[data-hero]');
 
-// ---------- Scattered words that settle on scroll ----------
-function scatter() {
-  const el = $('.scatter');
-  const split = SplitText.create(el, { type: 'words', wordsClass: 'w' });
-  const tail = [...el.querySelectorAll('.tail .w')];
-  const head = split.words.filter((w) => !tail.includes(w));
-  if (RM) return; // reduced motion: words simply sit in place
-
-  // Seeded-ish spread so every load looks composed, not chaotic.
-  const spread = [
-    { x: -0.22, y: -0.5, r: -28 }, { x: 0.18, y: 0.7, r: 22 },
-    { x: -0.12, y: 1.1, r: -14 }, { x: 0.26, y: -0.3, r: 34 },
-  ];
-  const tl = gsap.timeline({
-    scrollTrigger: {
-      trigger: '.manifesto', start: 'top 80%', end: 'center 45%', scrub: 1,
-      invalidateOnRefresh: true,
-    },
-  });
-  tl.fromTo(head, { opacity: 0.18 }, { opacity: 1, stagger: 0.04, ease: 'none', duration: 0.6 }, 0);
-  tail.forEach((w, k) => {
-    const s = spread[k % spread.length];
-    tl.fromTo(w,
-      { x: () => s.x * innerWidth, y: () => s.y * innerHeight * 0.35, rotation: s.r, scale: 1.25 },
-      { x: 0, y: 0, rotation: 0, scale: 1, ease: 'power3.out', duration: 1 }, 0.1 + k * 0.06);
-  });
+function finishLaunch(animated) {
+  document.body.classList.remove('is-launching');
+  lenis?.start();
+  if (animated) {
+    gsap.fromTo(hero, { y: 0.2 * window.innerHeight, opacity: 0 }, { y: 0, opacity: 1, duration: D.base, ease: E.base });
+  }
+  heroIntro();
 }
 
-// Fonts first: SplitText and ScrollTrigger must measure the real glyphs.
-document.fonts.ready.then(() => {
-  intro();
-  scatter();
-  ScrollTrigger.refresh();
-});
+if (RM) {
+  launch.remove();
+  document.body.classList.remove('is-launching');
+  gsap.set([slider, topBar, midRule, bottomBar, prevBtn, nextBtn, title, disc], { opacity: 1, scale: 1 });
+  busy = false;
+} else {
+  lenis?.stop();
+  window.scrollTo(0, 0);
+  gsap.set([slider, title, topBar, bottomBar, midRule, prevBtn, nextBtn], { opacity: 0 });
+  gsap.set(hero, { opacity: 0 });
+
+  const foodsWrap = $('.launch-foods');
+  introFoods.forEach((f) => {
+    const d = document.createElement('div');
+    d.className = `launch-food ${f.cls}`;
+    d.innerHTML = `<img src="${f.src}" alt="" />`;
+    foodsWrap.append(d);
+  });
+  const circles = $$('.launch-circle', launch);
+  const colorCircles = circles.slice(0, 3);
+  const circlesWrap = $('.launch-circles', launch);
+  const logo = $('.launch-logo svg');
+  const hornL = $('.lg-horn-l', logo), hornR = $('.lg-horn-r', logo);
+  const letters = $$('.lg-letter', logo);
+  const sauce = $$('.lg-sauce, circle', logo);
+  const foods = $$('.launch-food', launch);
+
+  const box = launch.getBoundingClientRect();
+  const cx = box.width / 2, cy = box.height / 2;
+  const small = window.innerWidth < 1024;
+  const slots = foods.map((el) => {
+    const r = el.getBoundingClientRect();
+    return { top: r.top - box.top, left: r.left - box.left, x: r.left - box.left + r.width / 2, y: r.top - box.top + r.height / 2, size: Math.max(r.width, r.height) };
+  });
+  // Fly each food straight out from the centre, past the screen edge.
+  const out = slots.map((s) => {
+    let dx = s.x - cx, dy = s.y - cy;
+    if (!dx && !dy) dx = 1;
+    const len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+    const toEdgeX = ux > 0 ? (box.width - s.x) / ux : ux < 0 ? -s.x / ux : 0;
+    const toEdgeY = uy > 0 ? (box.height - s.y) / uy : uy < 0 ? -s.y / uy : 0;
+    const dist = (Math.max(toEdgeX, toEdgeY) + 12 * s.size * 0.5) * (small ? 1.8 : 1.4);
+    return { x: ux * dist, y: uy * dist };
+  });
+
+  const setMask = (p) => {
+    const g = `radial-gradient(circle, transparent ${p}%, black ${p}%)`;
+    circlesWrap.style.maskImage = g;
+    circlesWrap.style.webkitMaskImage = g;
+  };
+  setMask(0);
+  gsap.set(circles, { scale: 0 });
+  gsap.set(logo, { scale: 0, opacity: 0, transformOrigin: '50% 50%' });
+  gsap.set(hornL, { opacity: 0, rotate: -25, transformOrigin: '100% 100%' });
+  gsap.set(hornR, { opacity: 0, rotate: 25, transformOrigin: '0% 100%' });
+  gsap.set([...letters, ...sauce], { opacity: 0, scale: 0.2, y: 4, transformOrigin: '50% 100%' });
+  gsap.set(foods, { opacity: 0, scale: 0, rotate: () => (Math.random() < 0.5 ? -90 : 90), top: '50%', left: '50%', bottom: 'auto', right: 'auto', xPercent: -50, yPercent: -50, transformOrigin: '50% 50%' });
+
+  let opened = false;
+  const open = () => {
+    if (opened) return;
+    opened = true;
+    finishLaunch(true);
+    const m = { p: 0 };
+    gsap.to(m, { p: 150, duration: D.base, ease: 'power3.inOut', onUpdate: () => setMask(m.p), onComplete: () => launch.remove() });
+  };
+
+  const tl = gsap.timeline({ onComplete: open });
+  tl.to(circles, { scale: 1, duration: 1.6, ease: E.inOut, stagger: 0.2 });
+  tl.addLabel('logoStart', 1);
+  tl.to(logo, { scale: 1, opacity: 1, duration: D.slow, ease: E.base }, 'logoStart');
+  tl.to([hornL, hornR], { opacity: 1, rotate: 0, duration: 0.6, ease: E.base, stagger: 0.05 }, '<15%');
+  tl.to(letters, { opacity: 1, scale: 1, y: 0, duration: 0.6, stagger: 0.02, ease: E.base }, '<35%');
+  tl.fromTo(letters[0], { rotate: -5 }, { rotate: 0, duration: 0.6, ease: E.base }, '<');
+  tl.fromTo(letters.at(-1), { rotate: 5 }, { rotate: 0, duration: 0.6, ease: E.base }, '<');
+  tl.to(sauce, { opacity: 1, scale: 1, y: 0, duration: 0.6, stagger: 0.02, ease: E.base }, '<');
+  tl.to(foods, { opacity: 1, scale: 1, rotate: 0, top: (i) => slots[i].top, left: (i) => slots[i].left, xPercent: 0, yPercent: 0, duration: D.slow, stagger: 0.08, ease: E.base }, '<');
+  tl.addLabel('flyout', '+=1.0');
+  tl.to(colorCircles, { opacity: 0, duration: 0.25, ease: 'power1.in' }, 'flyout');
+  tl.to(logo, { y: -2000, scale: 5, duration: 1, ease: E.inOut }, 'flyout');
+  tl.to(foods, { scale: 12, x: (i) => out[i].x, y: (i) => out[i].y, duration: 0.9, ease: E.inOut, stagger: 0.04 }, 'flyout+=0.03');
+  tl.call(open, null, 'flyout+=0.21');
+}
+
+ScrollTrigger.refresh();
+if (import.meta.env.DEV) window.gsap = gsap;
