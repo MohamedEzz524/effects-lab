@@ -14,7 +14,11 @@ The folder keeps its old slug `01-letter-window-intro` so links stay valid. The 
 - **Layout**: 16px page padding (24px from 1024), first row 2 / 4 columns, editorial rows on a 16-column grid (3 + 3 + 8, 5 + 3 + 3) with 136px between rows. Links get a growing underline (.5s cubic-bezier(.83,0,.17,1)).
 
 ## Side-by-side check
-Status: done locally, pending in this repo. Two pairs so far at 1440x900: the preloader at counter ~030 and the hero at rest. The original frames show Outfit photos and the OUTFIT wordmark, so the pairs stay in `_media-src/pairs/` (not committed) until Sayed approves adding them here.
+Original (left) vs ours (right) at 1440x900: the preloader at counter ~030 and the hero at rest. The left halves are screenshots of outfit.hellohello.is, shown here for comparison only; their photos and wordmark belong to ++hellohello.
+
+![Outfit vs our rebuild, preloader at 1440](compare/01-pair-preloader-1440.jpg)
+
+![Outfit vs our rebuild, hero at 1440](compare/01-pair-hero-1440.jpg)
 
 What the pairs showed and what we changed:
 - Their wordmark letters sit at normal spacing; ours were tighter. Spacing is now -0.025em.

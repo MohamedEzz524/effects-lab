@@ -12,7 +12,9 @@ Inspired by [Bucks Sauce](https://buckssauce.com/). Our own code, brand (Ruffo S
 - Arrow keys, arrow buttons and touch swipe change the sauce. Reduced motion skips the launch and all tweens.
 
 ## Side-by-side check
-Status: done locally, pending in this repo. One pair so far: hero at rest, 1440x900, both pages loaded fresh and left to settle. The original frame shows Bucks Sauce photos and logos, so the pair stays in `_media-src/pairs/` (not committed) until Sayed approves adding it here.
+Original (left) vs ours (right), hero at rest, 1440x900, both pages loaded fresh and left to settle. The left half is a screenshot of buckssauce.com, shown here for comparison only; its photos and logos belong to Bucks Sauce.
+
+![Bucks Sauce vs our rebuild, hero at 1440](compare/02-pair-hero-1440.jpg)
 
 What the pair showed and what we changed:
 - Their arrows are circles. Ours were rounded squares; now circles.
