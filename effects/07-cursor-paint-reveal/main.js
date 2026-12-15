@@ -1,352 +1,309 @@
+import '@fontsource/space-mono/700.css';
+import '../../shared/lab.css';
 import './style.css';
 import * as THREE from 'three';
 import { gsap, labBar, reducedMotion, isTouch } from '../../shared/lab.js';
-import { products, drawLayer } from './art.js';
-import { simFrag, compFrag, quadVert } from './shaders.js';
+import { loadPacked, bustGeometry, skeletonGeometry } from './figures.js';
+import { figureVert, figureFrag, quadVert, fluidFrag, blurFrag, compFrag } from './shaders.js';
+import headUrl from './media/head.bin?url';
+import skullUrl from './media/skull.bin?url';
 
 labBar({
-  title: '07 Cursor paint reveal',
-  credit: 'Codrops',
+  title: '07 Fluid x-ray reveal: busts to skeletons',
+  credit: 'Codrops, Fluid X-Ray Reveal',
   creditUrl: 'https://tympanus.net/codrops/2026/03/23/building-a-dual-scene-fluid-x-ray-reveal-effect-in-three-js/',
 });
 
-const hero = document.querySelector('.hero');
-const stage = document.querySelector('.stage');
-const els = {
-  kicker: document.querySelector('.kicker'),
-  title: document.querySelector('.title'),
-  copy: document.querySelector('.copy'),
-  hint: document.querySelector('.hint'),
-  buttons: [...document.querySelectorAll('.switch button')],
-};
-const PRODUCTS = ['serum', 'sneaker'];
-let current = 'serum';
+const params = new URLSearchParams(location.search);
+const RM = reducedMotion() || params.has('calm');
+const DEBUG = params.get('debug'); // 'solid' | 'wire' | 'mask' | 'xray' | 'half'
+const canvas = document.querySelector('.stage');
 
-// Calm version for reduced motion; `?calm` forces it so it can be checked without OS settings.
-const calm = reducedMotion() || new URLSearchParams(location.search).has('calm');
-if (calm) document.documentElement.classList.add('calm');
-if (isTouch()) els.hint.textContent = 'Drag a finger across the product to paint.';
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+} catch {
+  document.querySelector('.fallback').hidden = false;
+  throw new Error('WebGL unavailable');
+}
+renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // colours are graded by hand in compFrag
+renderer.setClearColor(0x000000, 1);
+renderer.autoClear = true;
 
-const size = () => ({ w: stage.clientWidth, h: stage.clientHeight });
-const artRatio = (w) => Math.min(window.devicePixelRatio || 1, 2, 2560 / w);
+// ---------- Figures ----------
+const COUNT = 16;
+const SPACING = 1.25;
+const YAW = -0.95; // near-profile view, all figures turned the same way
 
-/** Debounced resize that only fires when the stage really changed size (mobile URL bars fire resize while scrolling). */
-function onSizeChange(fn) {
-  let last = size();
-  let rid;
-  window.addEventListener('resize', () => {
-    clearTimeout(rid);
-    rid = setTimeout(() => {
-      const now = size();
-      if (now.w === last.w && now.h === last.h) return;
-      last = now;
-      fn();
-    }, 150);
+function figureMaterial(o) {
+  return new THREE.ShaderMaterial({
+    vertexShader: figureVert,
+    fragmentShader: figureFrag,
+    side: THREE.DoubleSide,
+    uniforms: {
+      uColor: { value: new THREE.Vector3(...o.color) },
+      uCore: { value: new THREE.Vector3(0.0, 0.05, 0.1) },
+      uPow: { value: o.pow },
+      uGain: { value: o.gain },
+      uLight: { value: o.light },
+      uFade: { value: new THREE.Vector2(-0.5, -0.22) },
+      uFog: { value: new THREE.Vector2(4.6, 9.0) },
+      uLightDir: { value: new THREE.Vector3(0.6, 1.0, 0.7) },
+    },
   });
 }
 
-// Fonts are drawn into the canvases, so they must be loaded first.
-const fontsReady = Promise.all([
-  document.fonts.load('600 30px "Inter Variable"'),
-  document.fonts.load('italic 300 90px "Fraunces Variable"'),
-  document.fonts.load('400 40px Anton'),
-]).catch(() => {});
-
-function setText(id) {
-  const p = products[id];
-  els.kicker.textContent = p.kicker;
-  els.title.textContent = p.title;
-  els.copy.textContent = p.copy;
-  els.buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.product === id)));
-  hero.dataset.product = id;
+function placeInstances(mesh) {
+  const grid = Math.ceil(Math.sqrt(COUNT));
+  const half = ((grid - 1) * SPACING) / 2;
+  const sz = SPACING * 0.65;
+  const halfZ = ((Math.ceil(COUNT / grid) - 1) * sz) / 2;
+  const d = new THREE.Object3D();
+  for (let i = 0; i < COUNT; i++) {
+    const x = i % grid;
+    const z = Math.floor(i / grid);
+    const xo = z % 2 === 1 ? SPACING / 2 : 0; // hex stagger
+    d.position.set(x * SPACING - half + xo - SPACING * 0.25, 0, z * sz - halfZ);
+    d.rotation.set(0, YAW, 0);
+    d.updateMatrix();
+    mesh.setMatrixAt(i, d.matrix);
+  }
+  mesh.instanceMatrix.needsUpdate = true;
 }
 
-fontsReady.then(() => {
-  setText(current);
-  let app = null;
-  if (!calm) {
-    try {
-      app = createFluid();
-    } catch (err) {
-      console.warn('WebGL unavailable, showing the slider version.', err);
+const solidScene = new THREE.Scene();
+const wireScene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(17, 1, 0.1, 60);
+const LOOK = new THREE.Vector3(0, 0, 0);
+const CAM = new THREE.Vector3(0, 2.4, 6.2);
+
+// ---------- Mouse trail ----------
+class Trail {
+  constructor() {
+    this.canvas = document.createElement('canvas');
+    this.ctx = this.canvas.getContext('2d');
+    this.texture = new THREE.CanvasTexture(this.canvas);
+    this.texture.minFilter = this.texture.magFilter = THREE.LinearFilter;
+    this.texture.generateMipmaps = false;
+    this.cur = null;
+    this.last = null;
+    this.opacity = 0;
+    this.moved = 0;
+  }
+  resize(w, h) {
+    this.canvas.width = w;
+    this.canvas.height = h;
+    this.lineWidth = Math.max(w * 0.2, 100 * (w / innerWidth));
+    this.ctx.fillStyle = '#fff';
+    this.ctx.fillRect(0, 0, w, h);
+    this.texture.needsUpdate = true;
+  }
+  update(mx, my) {
+    const tx = mx * this.canvas.width;
+    const ty = my * this.canvas.height;
+    if (!this.cur) {
+      this.cur = { x: tx, y: ty };
+      this.last = { x: tx, y: ty };
+      return;
     }
+    this.cur.x += (tx - this.cur.x) * 0.25;
+    this.cur.y += (ty - this.cur.y) * 0.25;
+    const speed = Math.hypot(this.cur.x - this.last.x, this.cur.y - this.last.y);
+    // Fade in while the cursor moves, out when it rests.
+    this.opacity = speed > 0.5 ? Math.min(1, this.opacity + 0.15) : Math.max(0, this.opacity - 0.05);
+    const { ctx, canvas } = this;
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (this.opacity > 0.01) {
+      ctx.beginPath();
+      ctx.moveTo(this.last.x, this.last.y);
+      ctx.lineTo(this.cur.x, this.cur.y);
+      ctx.lineCap = 'round';
+      ctx.lineWidth = this.lineWidth;
+      ctx.strokeStyle = `rgba(0,0,0,${this.opacity})`;
+      ctx.stroke();
+    }
+    this.last.x = this.cur.x;
+    this.last.y = this.cur.y;
+    this.texture.needsUpdate = true;
   }
-  if (!app) {
-    document.documentElement.classList.add('calm');
-    app = createSlider();
-  }
-  els.buttons.forEach((b) =>
-    b.addEventListener('click', () => {
-      if (b.dataset.product === current) return;
-      current = b.dataset.product;
-      setText(current);
-      app.show(current);
-    }),
-  );
+}
+const trail = new Trail();
+
+// ---------- Passes ----------
+const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
+const quadScene = new THREE.Scene();
+quadScene.add(quad);
+const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const rtOpts = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false };
+const rtSolid = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, samples: 4 });
+const rtWire = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, samples: 4 });
+const rtB = [0, 1, 2, 3].map(() => new THREE.WebGLRenderTarget(1, 1, { ...rtOpts, type: THREE.HalfFloatType }));
+let fA = new THREE.WebGLRenderTarget(1, 1, rtOpts);
+let fB = new THREE.WebGLRenderTarget(1, 1, rtOpts);
+
+const fluidMat = new THREE.ShaderMaterial({
+  vertexShader: quadVert, fragmentShader: fluidFrag,
+  uniforms: { tPrev: { value: null }, tInput: { value: trail.texture }, uAspect: { value: new THREE.Vector2(1, 1) }, uHeal: { value: 0.015 } },
+});
+const blurMat = new THREE.ShaderMaterial({
+  vertexShader: quadVert, fragmentShader: blurFrag,
+  uniforms: { tSrc: { value: null }, uDir: { value: new THREE.Vector2() } },
+});
+const copyMat = new THREE.ShaderMaterial({
+  vertexShader: quadVert,
+  fragmentShader: 'uniform sampler2D tSrc; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(tSrc, vUv).rgb, 1.0); }',
+  uniforms: { tSrc: { value: null } },
+});
+const compMat = new THREE.ShaderMaterial({
+  vertexShader: quadVert, fragmentShader: compFrag,
+  uniforms: {
+    tSolid: { value: rtSolid.texture }, tWire: { value: rtWire.texture },
+    tBloomA: { value: rtB[1].texture }, tBloomB: { value: rtB[3].texture },
+    tMask: { value: fA.texture }, uBloom: { value: 0.9 }, uTime: { value: 0 }, uScanFreq: { value: 1250 }, uForce: { value: DEBUG === 'xray' ? 1 : DEBUG === 'half' ? 0.5 : 0 },
+  },
 });
 
-/* ------------------------------------------------------------------ */
-/* Fluid version: Three.js, a ping-pong mask and a compositing shader. */
-/* ------------------------------------------------------------------ */
-function createFluid() {
-  const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.domElement.className = 'gl';
-  stage.prepend(renderer.domElement);
+function drawQuad(mat, target) {
+  quad.material = mat;
+  renderer.setRenderTarget(target);
+  renderer.render(quadScene, quadCam);
+}
+function clearFluid() {
+  renderer.setClearColor(0xffffff, 1);
+  for (const t of [fA, fB]) { renderer.setRenderTarget(t); renderer.clear(); }
+  renderer.setClearColor(0x000000, 1);
+}
+function stepFluid() {
+  fluidMat.uniforms.tPrev.value = fA.texture;
+  drawQuad(fluidMat, fB);
+  [fA, fB] = [fB, fA];
+  compMat.uniforms.tMask.value = fA.texture;
+}
+function blurInto(src, mid, dst, w, h, r) {
+  copyMat.uniforms.tSrc.value = src.texture;
+  drawQuad(copyMat, dst);
+  for (let i = 0; i < 2; i++) {
+    blurMat.uniforms.tSrc.value = dst.texture; blurMat.uniforms.uDir.value.set(r / w, 0); drawQuad(blurMat, mid);
+    blurMat.uniforms.tSrc.value = mid.texture; blurMat.uniforms.uDir.value.set(0, r / h); drawQuad(blurMat, dst);
+  }
+}
 
-  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  const scene = new THREE.Scene();
-  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
-  scene.add(quad);
+let W = 1, H = 1, ready = false;
+let bustMat = null, boneMat = null;
+function resize() {
+  W = innerWidth; H = innerHeight;
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  renderer.setPixelRatio(dpr);
+  renderer.setSize(W, H, false);
+  const pw = Math.round(W * dpr), ph = Math.round(H * dpr);
+  rtSolid.setSize(pw, ph);
+  rtWire.setSize(pw, ph);
+  rtB[0].setSize(pw >> 2, ph >> 2); rtB[1].setSize(pw >> 2, ph >> 2);
+  rtB[2].setSize(pw >> 3, ph >> 3); rtB[3].setSize(pw >> 3, ph >> 3);
+  const fw = Math.round(W / 2), fh = Math.round(H / 2);
+  fA.setSize(fw, fh); fB.setSize(fw, fh);
+  trail.resize(fw, fh);
+  const a = fh / fw;
+  fluidMat.uniforms.uAspect.value.set(fw < fh ? 1 : a, fw < fh ? 1 / a : 1);
+  compMat.uniforms.uScanFreq.value = ph * 0.9; // about one line every two device pixels, like the reference
+  camera.aspect = W / H;
+  // Pull back on tall screens so the middle column still fits.
+  CAM.z = W / H < 1 ? 6.2 + (1 - W / H) * 3.5 : 6.2;
+  // Fog follows the camera distance so a pulled-back camera does not fog everything out.
+  for (const m of [bustMat, boneMat]) m?.uniforms.uFog.value.set(CAM.z - 1.6, CAM.z + 2.8);
+  camera.updateProjectionMatrix();
+  clearFluid();
+}
 
-  // Mask lives in two small float targets we bounce between (read one, write the other).
-  const rtOpts = {
-    type: THREE.HalfFloatType,
-    minFilter: THREE.LinearFilter,
-    magFilter: THREE.LinearFilter,
-    depthBuffer: false,
-  };
-  let read = new THREE.WebGLRenderTarget(4, 4, rtOpts);
-  let write = new THREE.WebGLRenderTarget(4, 4, rtOpts);
+// ---------- Input ----------
+const mouse = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, live: false };
+function onMove(e) {
+  mouse.tx = e.clientX / W;
+  mouse.ty = e.clientY / H;
+  if (!mouse.live) { mouse.live = true; demo?.kill(); }
+}
+window.addEventListener('pointermove', onMove, { passive: true });
+window.addEventListener('pointerdown', onMove, { passive: true });
 
-  const sim = new THREE.ShaderMaterial({
-    vertexShader: quadVert,
-    fragmentShader: simFrag,
-    uniforms: {
-      uPrev: { value: null },
-      uFrom: { value: new THREE.Vector2(-1, -1) },
-      uTo: { value: new THREE.Vector2(-1, -1) },
-      uRadius: { value: 0.06 },
-      uStrength: { value: 0 },
-      uDecay: { value: 0.99 },
-      uFade: { value: 0.001 },
-      uAspect: { value: 1 },
-      uTime: { value: 0 },
-      uClear: { value: 0 },
+// A short scripted stroke on load so the effect explains itself; real input cancels it.
+let demo = null;
+function playDemo() {
+  const p = { t: 0 };
+  demo = gsap.to(p, {
+    t: 1, duration: 2.6, delay: 0.6, ease: 'sine.inOut',
+    onUpdate: () => {
+      if (mouse.live) return;
+      mouse.tx = 0.3 + p.t * 0.4;
+      mouse.ty = 0.42 + Math.sin(p.t * Math.PI * 2) * 0.12;
     },
-    depthTest: false,
   });
+}
 
-  const comp = new THREE.ShaderMaterial({
-    vertexShader: quadVert,
-    fragmentShader: compFrag,
-    uniforms: {
-      uOuter0: { value: null },
-      uInner0: { value: null },
-      uOuter1: { value: null },
-      uInner1: { value: null },
-      uMask: { value: null },
-      uMix: { value: 0 },
-      uAspect: { value: 1 },
-      uTime: { value: 0 },
-      uTexel: { value: new THREE.Vector2() },
-    },
-    depthTest: false,
-  });
+// ---------- Frame ----------
+const clock = new THREE.Clock();
+function render() {
+  const t = clock.getElapsedTime();
+  mouse.x += (mouse.tx - mouse.x) * 0.06;
+  mouse.y += (mouse.ty - mouse.y) * 0.06;
+  // Camera drifts with the cursor but keeps looking at the same point.
+  camera.position.set(CAM.x + (mouse.x - 0.5) * 0.9, CAM.y - (mouse.y - 0.5) * 0.5, CAM.z);
+  camera.lookAt(LOOK);
 
-  // Art textures: 2 products x 2 layers. Re-drawn (and re-created) on resize.
-  let textures = [];
-  function buildTextures() {
-    const { w, h } = size();
-    textures.forEach((t) => t.dispose());
-    textures = PRODUCTS.flatMap((id) =>
-      ['outer', 'inner'].map((layer) => {
-        const c = document.createElement('canvas');
-        drawLayer(c, id, layer, w, h, artRatio(w));
-        const t = new THREE.CanvasTexture(c); // colour space left unset: raw in, raw out, matches the 2D drawing
-        t.minFilter = THREE.LinearFilter;
-        t.generateMipmaps = false;
-        return t;
-      }),
-    );
-    [comp.uniforms.uOuter0.value, comp.uniforms.uInner0.value, comp.uniforms.uOuter1.value, comp.uniforms.uInner1.value] = textures;
+  if (!RM) {
+    trail.update(mouse.tx, mouse.ty);
+    stepFluid();
   }
+  renderer.setRenderTarget(rtSolid); renderer.render(solidScene, camera);
+  renderer.setRenderTarget(rtWire); renderer.render(wireScene, camera);
+  blurInto(rtSolid, rtB[0], rtB[1], rtB[1].width, rtB[1].height, 1.6);
+  blurInto(rtB[1], rtB[2], rtB[3], rtB[3].width, rtB[3].height, 1.8);
+  compMat.uniforms.uTime.value = t;
+  if (DEBUG === 'solid') { copyMat.uniforms.tSrc.value = rtSolid.texture; drawQuad(copyMat, null); return; }
+  if (DEBUG === 'wire') { copyMat.uniforms.tSrc.value = rtWire.texture; drawQuad(copyMat, null); return; }
+  if (DEBUG === 'mask') { copyMat.uniforms.tSrc.value = fA.texture; drawQuad(copyMat, null); return; }
+  drawQuad(compMat, null);
+}
 
-  function resize() {
-    const { w, h } = size();
-    renderer.setSize(w, h, false);
-    const aspect = w / h;
-    // Mask resolution is independent of DPR: ~384px on the long side is plenty for a soft brush.
-    const long = 384;
-    const mw = aspect >= 1 ? long : Math.round(long * aspect);
-    const mh = aspect >= 1 ? Math.round(long / aspect) : long;
-    read.setSize(mw, mh);
-    write.setSize(mw, mh);
-    sim.uniforms.uAspect.value = aspect;
-    comp.uniforms.uAspect.value = aspect;
-    comp.uniforms.uTexel.value.set(1 / mw, 1 / mh);
-    sim.uniforms.uClear.value = 1; // targets were reallocated: start from an empty mask
-    buildTextures();
-  }
+// Reduced motion: one still frame with a fixed reveal blob in the middle.
+function staticFrame() {
+  const { ctx, canvas: c } = trail;
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.fillStyle = '#000';
+  ctx.beginPath(); ctx.ellipse(c.width * 0.5, c.height * 0.45, c.width * 0.12, c.height * 0.2, 0, 0, Math.PI * 2); ctx.fill();
+  trail.texture.needsUpdate = true;
+  fluidMat.uniforms.uHeal.value = 0;
+  for (let i = 0; i < 24; i++) stepFluid();
+  render();
+}
 
-  // ---------- Pointer ----------
-  // `target` is where the pointer is; `brush` follows it each frame and paints the segment between.
-  const target = new THREE.Vector2(-1, -1);
-  const brush = new THREE.Vector2(-1, -1);
-  const prevBrush = new THREE.Vector2(-1, -1);
-  let active = false; // painting allowed (mouse over, finger down, or demo stroke)
-  let hasPoint = false;
-  let speed = 0;
-  let demo = null;
-
-  const toUv = (e) => {
-    const r = stage.getBoundingClientRect();
-    return [(e.clientX - r.left) / r.width, 1 - (e.clientY - r.top) / r.height];
-  };
-  function moveTo(u, v, jump = false) {
-    target.set(u, v);
-    if (!hasPoint || jump) {
-      brush.copy(target);
-      prevBrush.copy(target);
-      hasPoint = true;
-    }
-  }
-  function stopDemo() {
-    if (demo) { demo.kill(); demo = null; }
-  }
-
-  const canvas = renderer.domElement;
-  canvas.addEventListener('pointerdown', (e) => {
-    stopDemo();
-    active = true;
-    moveTo(...toUv(e), true);
-    if (e.pointerType !== 'mouse') canvas.setPointerCapture(e.pointerId);
-  });
-  canvas.addEventListener('pointermove', (e) => {
-    if (e.pointerType === 'mouse') {
-      stopDemo();
-      active = true;
-    }
-    if (!active) return;
-    moveTo(...toUv(e));
-  });
-  const release = (e) => {
-    if (e.pointerType !== 'mouse') active = false;
-  };
-  canvas.addEventListener('pointerup', release);
-  canvas.addEventListener('pointercancel', release);
-  canvas.addEventListener('pointerleave', (e) => {
-    if (e.pointerType === 'mouse') { active = false; hasPoint = false; }
-  });
-
-  /** A scripted figure-eight stroke over the product so the effect is discoverable. */
-  function playDemo(delay = 0.4) {
-    stopDemo();
-    const { w, h } = size();
-    const wide = w >= 820 && w / h > 1.05;
-    const cx = wide ? 0.69 : 0.5;
-    const cy = 1 - (wide ? 0.54 : 0.69);
-    const rx = wide ? 0.13 : 0.3;
-    const ry = wide ? 0.2 : 0.13;
-    const p = { t: 0 };
-    hasPoint = false;
-    demo = gsap.to(p, {
-      t: 1,
-      duration: 2.6,
-      delay,
-      ease: 'power1.inOut',
-      onStart: () => { active = true; },
-      onUpdate: () => {
-        const a = p.t * Math.PI * 2;
-        moveTo(cx + Math.sin(a) * rx, cy + Math.sin(a * 2) * ry * 0.9 + Math.cos(a) * ry * 0.25);
-      },
-      onComplete: () => { active = false; hasPoint = false; demo = null; },
-    });
-  }
-
-  // ---------- Product switch ----------
-  let mixTween = null;
-  function show(id) {
-    const to = PRODUCTS.indexOf(id);
-    mixTween?.kill();
-    mixTween = gsap.to(comp.uniforms.uMix, { value: to, duration: 1.1, ease: 'power3.inOut' });
-    playDemo(0.5);
-  }
-
-  // ---------- Loop ----------
-  let last = performance.now();
-  let time = 0;
-  let visible = true;
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(stage);
-
-  function frame() {
-    const now = performance.now();
-    const dt = Math.min((now - last) / 1000, 1 / 20);
-    last = now;
-    if (!visible) return;
-    time += dt;
-
-    // Brush chases the pointer (frame-rate independent), which smooths jittery input.
-    const k = 1 - Math.pow(0.0001, dt);
-    prevBrush.copy(brush);
-    if (hasPoint) brush.lerp(target, k);
-    const dist = prevBrush.distanceTo(brush);
-    speed += (dist / Math.max(dt, 1e-3) - speed) * Math.min(1, dt * 8);
-
-    const su = sim.uniforms;
-    su.uPrev.value = read.texture;
-    su.uFrom.value.copy(prevBrush);
-    su.uTo.value.copy(brush);
-    // Faster strokes paint a wider, bolder trail.
-    su.uRadius.value = 0.07 + Math.min(speed, 2.5) * 0.028;
-    su.uStrength.value = active && hasPoint ? Math.min(1, dist * 80) : 0; // only moving strokes paint
-    su.uDecay.value = Math.pow(0.5, dt / 1.4); // half-life 1.4 s
-    su.uFade.value = 0.12 * dt; // linear term so the mask always reaches zero
-    su.uTime.value = time;
-
-    quad.material = sim;
-    renderer.setRenderTarget(write);
-    renderer.render(scene, camera);
-    su.uClear.value = 0;
-    [read, write] = [write, read];
-
-    comp.uniforms.uMask.value = read.texture;
-    comp.uniforms.uTime.value = time;
-    quad.material = comp;
-    renderer.setRenderTarget(null);
-    renderer.render(scene, camera);
-  }
-
+async function init() {
+  const [head, skull] = await Promise.all([loadPacked(headUrl), loadPacked(skullUrl)]);
+  bustMat = figureMaterial({ color: [0.2, 0.6, 1.0], pow: 1.0, gain: 1.25, light: 0.2 });
+  boneMat = figureMaterial({ color: [0.75, 0.88, 1.0], pow: 1.6, gain: 0.75, light: 0.8 });
+  const bust = new THREE.InstancedMesh(bustGeometry(head), bustMat, COUNT);
+  const bones = new THREE.InstancedMesh(skeletonGeometry(skull), boneMat, COUNT);
+  placeInstances(bust);
+  placeInstances(bones);
+  solidScene.add(bust);
+  wireScene.add(bones);
   resize();
-  renderer.setAnimationLoop(frame);
-  playDemo(0.6);
-
-  onSizeChange(resize);
-
-  return { show };
+  ready = true;
+  if (RM) { staticFrame(); return; }
+  if (isTouch() || !params.has('nodemo')) playDemo();
+  gsap.ticker.add(render);
 }
 
-/* ------------------------------------------------------------------ */
-/* Calm version: a before / after slider. No WebGL, no animation loop. */
-/* ------------------------------------------------------------------ */
-function createSlider() {
-  const wrap = document.createElement('div');
-  wrap.className = 'slider';
-  wrap.innerHTML = `
-    <canvas class="slider-outer" aria-hidden="true"></canvas>
-    <canvas class="slider-inner" aria-hidden="true"></canvas>
-    <div class="slider-line" aria-hidden="true"></div>
-    <label class="slider-control">
-      <span class="lab-sr">Reveal the inside</span>
-      <input type="range" min="0" max="100" value="50" />
-    </label>`;
-  stage.prepend(wrap);
-  stage.removeAttribute('aria-hidden'); // the range input inside must stay reachable
-  const outer = wrap.querySelector('.slider-outer');
-  const inner = wrap.querySelector('.slider-inner');
-  const input = wrap.querySelector('input');
-  els.hint.textContent = 'Drag the handle to compare outside and inside.';
+let rz;
+window.addEventListener('resize', () => {
+  clearTimeout(rz);
+  rz = setTimeout(() => { if (!ready) return; resize(); if (RM) staticFrame(); }, 150);
+});
+document.addEventListener('visibilitychange', () => {
+  if (RM || !ready) return;
+  if (document.hidden) gsap.ticker.remove(render); else gsap.ticker.add(render);
+});
 
-  const draw = () => {
-    const { w, h } = size();
-    drawLayer(outer, current, 'outer', w, h, artRatio(w));
-    drawLayer(inner, current, 'inner', w, h, artRatio(w));
-  };
-  const setSplit = () => wrap.style.setProperty('--split', `${input.value}%`);
-  input.addEventListener('input', setSplit);
-  setSplit();
-  draw();
+init();
 
-  onSizeChange(draw);
-  return { show: draw };
-}
+if (import.meta.env.DEV) Object.assign(window, { __lab07: { renderer, rtSolid, rtWire, get mask() { return fA; }, compMat } });

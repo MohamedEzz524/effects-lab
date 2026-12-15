@@ -1,112 +1,143 @@
-// GLSL for the paint reveal. Written in GLSL 1 style; three.js converts it for WebGL 2.
+// GLSL for effect 07. Written for three's ShaderMaterial (WebGL2).
+
+export const figureVert = /* glsl */ `
+  varying vec3 vN;
+  varying vec3 vView;
+  varying float vY;
+  varying float vDepth;
+  void main() {
+    mat4 im = mat4(1.0);
+    #ifdef USE_INSTANCING
+      im = instanceMatrix;
+    #endif
+    vec4 wp = modelMatrix * im * vec4(position, 1.0);
+    vec4 mv = viewMatrix * wp;
+    vN = normalize(normalMatrix * mat3(im) * normal);
+    vView = -mv.xyz;
+    vY = position.y;
+    vDepth = -mv.z;
+    gl_Position = projectionMatrix * mv;
+  }
+`;
+
+// Edge glow: surfaces facing the camera stay near-black, edges go bright.
+// A soft key light gives the forms some shape, fog fades far figures to black
+// and the torso fades out toward its cut.
+export const figureFrag = /* glsl */ `
+  uniform vec3 uColor;
+  uniform vec3 uCore;
+  uniform float uPow;
+  uniform float uGain;
+  uniform float uLight;
+  uniform vec2 uFade;   // local y where the body fades out .. fully in
+  uniform vec2 uFog;    // view depth where fog starts .. ends
+  uniform vec3 uLightDir;
+  varying vec3 vN;
+  varying vec3 vView;
+  varying float vY;
+  varying float vDepth;
+  void main() {
+    vec3 n = normalize(vN);
+    vec3 v = normalize(vView);
+    if (!gl_FrontFacing) n = -n;
+    float f = pow(clamp(1.0 - dot(n, v), 0.0, 1.0), uPow);
+    vec3 col = mix(uCore, uColor, f);
+    float lam = max(dot(n, normalize(uLightDir)), 0.0);
+    col += uColor * lam * uLight;
+    col *= smoothstep(uFade.x, uFade.y, vY);
+    col *= uGain;
+    float fog = smoothstep(uFog.x, uFog.y, vDepth);
+    gl_FragColor = vec4(col * (1.0 - fog), 1.0);
+  }
+`;
 
 export const quadVert = /* glsl */ `
   varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    gl_Position = vec4(position.xy, 0.0, 1.0);
-  }
+  void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
 `;
 
 const noise = /* glsl */ `
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-  // Smooth value noise, 0..1.
-  float noise(vec2 p) {
+  float vnoise(vec2 p) {
     vec2 i = floor(p), f = fract(p);
     vec2 u = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
-               mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+    return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
+  }
+  float fbm(vec2 p) {
+    float s = 0.0, a = 0.5;
+    for (int i = 0; i < 4; i++) { s += a * (vnoise(p) * 2.0 - 1.0); p *= 2.03; a *= 0.5; }
+    return s;
   }
 `;
 
-/**
- * Mask simulation, run once per frame into the "write" target.
- * prev (advected a little by noise) * decay - fade, plus a soft capsule
- * stamped along the brush segment uFrom -> uTo.
- */
-export const simFrag = /* glsl */ `
-  precision highp float;
-  uniform sampler2D uPrev;
-  uniform vec2 uFrom;
-  uniform vec2 uTo;
-  uniform float uRadius;
-  uniform float uStrength;
-  uniform float uDecay;
-  uniform float uFade;
-  uniform float uAspect;
-  uniform float uTime;
-  uniform float uClear;
+// Fluid mask: white = solid scene, black = x-ray. Each frame the darkest of
+// five noisy neighbours spreads outward, the new trail is darkened in, and a
+// little white is added back so everything heals in about a second.
+export const fluidFrag = /* glsl */ `
+  uniform sampler2D tPrev;
+  uniform sampler2D tInput;
+  uniform vec2 uAspect;
+  uniform float uHeal;
   varying vec2 vUv;
   ${noise}
-
-  float segDist(vec2 p, vec2 a, vec2 b) {
-    vec2 pa = p - a, ba = b - a;
-    float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0);
-    return length(pa - ba * h);
-  }
-
   void main() {
-    vec2 asp = vec2(uAspect, 1.0);
-    // Sample slightly "upstream" along a slow noise flow, so old paint creeps and curls like liquid.
-    vec2 flow = vec2(noise(vUv * asp * 3.0 + uTime * 0.15),
-                     noise(vUv * asp * 3.0 + 13.7 - uTime * 0.12)) - 0.5;
-    float prev = texture2D(uPrev, vUv - flow * 0.004).r;
-    prev = max(prev * uDecay - uFade, 0.0) * (1.0 - uClear);
-
-    // Brush: capsule along the segment, in aspect-corrected space so it stays round.
-    float d = segDist(vUv * asp, uFrom * asp, uTo * asp);
-    float r = uRadius * (0.8 + 0.4 * noise(vUv * asp * 18.0 + uTime));
-    float splat = uStrength * smoothstep(r, r * 0.15, d);
-
-    float m = prev + splat * (1.0 - prev * 0.6); // soft saturation instead of a hard clamp
-    gl_FragColor = vec4(min(m, 1.5), 0.0, 0.0, 1.0);
+    vec2 disp = fbm(vUv * 20.0) * uAspect * 0.01;
+    vec3 c = texture2D(tPrev, vUv).rgb;
+    c = min(c, texture2D(tPrev, vUv + vec2(disp.x, 0.0)).rgb);
+    c = min(c, texture2D(tPrev, vUv - vec2(disp.x, 0.0)).rgb);
+    c = min(c, texture2D(tPrev, vUv + vec2(0.0, disp.y)).rgb);
+    c = min(c, texture2D(tPrev, vUv - vec2(0.0, disp.y)).rgb);
+    c = min(c, texture2D(tInput, vUv).rgb);
+    gl_FragColor = vec4(min(vec3(1.0), c + uHeal), 1.0);
   }
 `;
 
-/**
- * Composite: two products (crossfaded by uMix), each with an outer and inner drawing,
- * mixed by a noisy threshold of the mask. The mask gradient bends the image at the edge
- * and a thin bright line marks the liquid front.
- */
+export const blurFrag = /* glsl */ `
+  uniform sampler2D tSrc;
+  uniform vec2 uDir;
+  varying vec2 vUv;
+  void main() {
+    vec3 s = texture2D(tSrc, vUv).rgb * 0.2270270270;
+    s += texture2D(tSrc, vUv + uDir * 1.3846153846).rgb * 0.3162162162;
+    s += texture2D(tSrc, vUv - uDir * 1.3846153846).rgb * 0.3162162162;
+    s += texture2D(tSrc, vUv + uDir * 3.2307692308).rgb * 0.0702702703;
+    s += texture2D(tSrc, vUv - uDir * 3.2307692308).rgb * 0.0702702703;
+    gl_FragColor = vec4(s, 1.0);
+  }
+`;
+
+// Final image: glow and scan lines on the solid scene only, the mask picks
+// solid or x-ray, then grain, a touch of desaturation, lifted blue blacks
+// and the sRGB curve.
 export const compFrag = /* glsl */ `
-  precision highp float;
-  uniform sampler2D uOuter0;
-  uniform sampler2D uInner0;
-  uniform sampler2D uOuter1;
-  uniform sampler2D uInner1;
-  uniform sampler2D uMask;
-  uniform float uMix;
-  uniform float uAspect;
+  uniform sampler2D tSolid;
+  uniform sampler2D tWire;
+  uniform sampler2D tBloomA;
+  uniform sampler2D tBloomB;
+  uniform sampler2D tMask;
+  uniform float uBloom;
   uniform float uTime;
-  uniform vec2 uTexel;
+  uniform float uScanFreq;
+  uniform float uForce; // debug: 1 shows the x-ray everywhere
   varying vec2 vUv;
   ${noise}
-
-  vec3 outerAt(vec2 uv) { return mix(texture2D(uOuter0, uv).rgb, texture2D(uOuter1, uv).rgb, uMix); }
-  vec3 innerAt(vec2 uv) { return mix(texture2D(uInner0, uv).rgb, texture2D(uInner1, uv).rgb, uMix); }
-
   void main() {
-    vec2 asp = vec2(uAspect, 1.0);
-    float m = texture2D(uMask, vUv).r;
-    vec2 dx = vec2(uTexel.x * 2.0, 0.0);
-    vec2 dy = vec2(0.0, uTexel.y * 2.0);
-    vec2 grad = vec2(texture2D(uMask, vUv + dx).r - texture2D(uMask, vUv - dx).r,
-                     texture2D(uMask, vUv + dy).r - texture2D(uMask, vUv - dy).r);
-
-    // Noise on the threshold gives the edge its wobbly, liquid outline.
-    float nz = noise(vUv * asp * 5.0 + vec2(uTime * 0.2, -uTime * 0.15)) * 0.6
-             + noise(vUv * asp * 13.0 - uTime * 0.3) * 0.4;
-    float v = m + (nz - 0.5) * 0.35;
-    float reveal = smoothstep(0.32, 0.5, v);
-    float rim = smoothstep(0.24, 0.36, v) * (1.0 - smoothstep(0.42, 0.56, v));
-
-    vec2 bend = grad * 0.05;
-    vec3 a = outerAt(vUv + bend * 0.5);
-    vec3 b = innerAt(vUv - bend);
-    vec3 col = mix(a, b, reveal);
-
-    vec3 rimCol = mix(vec3(0.62, 1.0, 0.88), vec3(0.6, 0.92, 1.0), uMix);
-    col = mix(col, rimCol, rim * 0.5);
-    gl_FragColor = vec4(col, 1.0);
+    vec3 solid = texture2D(tSolid, vUv).rgb;
+    vec3 glow = texture2D(tBloomA, vUv).rgb * 0.6 + texture2D(tBloomB, vUv).rgb * 0.8;
+    solid += glow * uBloom;
+    float scan = clamp(sin(vUv.y * uScanFreq), -1.0, 0.0) * -0.15;
+    solid *= 1.0 - scan;
+    vec3 wire = texture2D(tWire, vUv).rgb;
+    float m = max(1.0 - texture2D(tMask, vUv).r, uForce);
+    vec3 c = mix(solid, wire, m);
+    c -= vnoise(vUv * 2000.0 + uTime * 20.0) * 0.015;
+    float l = dot(c, vec3(0.299, 0.587, 0.114));
+    c = mix(vec3(l), c, 0.985);
+    c = mix(vec3(0.0, 0.0, 0.2), c, 0.9);
+    // Linear to sRGB last, as a colour-managed renderer would: this is what
+    // turns the clipped cyan pale and the lifted blacks navy.
+    c = max(c, 0.0);
+    c = mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+    gl_FragColor = vec4(c, 1.0);
   }
 `;

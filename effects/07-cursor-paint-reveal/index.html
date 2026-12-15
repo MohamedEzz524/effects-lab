@@ -2,37 +2,24 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%228%22 fill=%22%23ff4a1c%22/%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%228%22 fill=%22%235fb4ff%22/%3E%3C/svg%3E" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>07 Cursor paint reveal | Effects Lab</title>
-  <meta name="description" content="A product hero where the cursor paints a soft, fluid, fading mask that reveals what is inside the product." />
+  <title>07 Fluid x-ray reveal: busts to skeletons | Effects Lab</title>
+  <meta name="description" content="A wall of glowing busts. The cursor leaves a fluid trail that turns them into skeletons, then the trail fades back." />
 </head>
 <body>
-  <section class="hero" data-product="serum">
-    <div class="stage" aria-hidden="true"></div>
-    <div class="overlay">
-      <div class="copy-block">
-        <p class="kicker">Verdane / Nº 07 Night Serum</p>
-        <h1 class="title" aria-live="polite">See what&rsquo;s inside.</h1>
-        <p class="copy">Paint through the amber glass to find the formula.</p>
-        <div class="switch" role="group" aria-label="Product">
-          <button type="button" data-product="serum" aria-pressed="true">Serum</button>
-          <button type="button" data-product="sneaker" aria-pressed="false">Sneaker</button>
-        </div>
-      </div>
-      <p class="hint">Move your cursor over the product to paint.</p>
-    </div>
-  </section>
+  <canvas class="stage" aria-hidden="true"></canvas>
 
-  <section class="how">
-    <h2>How it works</h2>
-    <ol>
-      <li><span>01</span><p>The pointer trail is stamped into a small off-screen mask, a capsule per frame from the last position to the new one. Faster moves draw a wider brush.</p></li>
-      <li><span>02</span><p>Every frame the mask is copied into a second buffer, faded and nudged along slow noise. The paint creeps like liquid and dries out in about two seconds.</p></li>
-      <li><span>03</span><p>A full-screen shader mixes the outside and inside drawings by a noisy threshold of that mask, bends the image at the edge and draws a thin bright line along it.</p></li>
-    </ol>
-    <p class="credit-note">Both products and their copy are made up. Every image on this page is drawn in code.</p>
-  </section>
+  <header class="hud">
+    <p class="hud-title">Fluid x-ray reveal</p>
+    <p class="hud-hint">Move the cursor<span class="touch-only"> or drag a finger</span></p>
+  </header>
+  <footer class="hud hud--foot">
+    <p class="hud-tags"><span>#three.js</span><span>#webgl</span><span>#x-ray</span></p>
+    <p class="hud-credit">Head scan: Lee Perry-Smith (CC BY 3.0). Skull: V. Petkovic / Adobe (CC0)</p>
+  </footer>
+
+  <p class="fallback" hidden>This demo needs WebGL. A still image would sit here in production.</p>
 
   <script type="module" src="./main.js"></script>
 </body>

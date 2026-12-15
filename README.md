@@ -12,7 +12,7 @@ Motion and interaction effects from award-winning sites, rebuilt from scratch by
 | 04 | [Line-raster preloader + cell transition](effects/04-preloader-blinds-transition/) | [Son Daven by The First The Last](https://sondaven.com/en) |
 | 05 | [Painting dive: sketch dissolve between scenes](effects/05-layered-scroll-dive/) | [Shopify Editions Winter '26](https://www.shopify.com/editions/winter2026) |
 | 06 | [Kinetic type: scroll words with colour trails](effects/06-kinetic-type-scroll/) | [Codrops tutorial](https://tympanus.net/codrops/2026/11/10/kinetic-typography-gsap/) |
-| 07 | [Cursor-painted image reveal](effects/07-cursor-paint-reveal/) | [Codrops tutorial](https://tympanus.net/codrops/2026/03/23/building-a-dual-scene-fluid-x-ray-reveal-effect-in-three-js/) |
+| 07 | [Fluid x-ray reveal: busts to skeletons](effects/07-cursor-paint-reveal/) | [Codrops tutorial](https://tympanus.net/codrops/2026/03/23/building-a-dual-scene-fluid-x-ray-reveal-effect-in-three-js/) |
 
 ## About the code
 All code is our own. No code, images, video, fonts, logos or copy were taken from the inspiration sites. Placeholder art is drawn in SVG, canvas or shaders. Fonts are Anton, Inter and Fraunces (SIL Open Font License) via Fontsource.
