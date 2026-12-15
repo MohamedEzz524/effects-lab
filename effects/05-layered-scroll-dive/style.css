@@ -189,6 +189,7 @@ main { position: relative; z-index: 3; }
   .chapter-title,
   .chapter-lede { left: var(--edge); }
   .chapter-lede { width: calc(100vw - 2 * var(--edge)); }
+  .chapter-title { margin-top: 64px; } /* clear the docked edition logo */
   .paper-inner { padding: 12vh var(--edge) 14vh; }
   .paper-cols { grid-template-columns: 1fr; gap: 28px; }
 }
