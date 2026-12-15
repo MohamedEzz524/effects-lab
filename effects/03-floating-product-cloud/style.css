@@ -55,6 +55,7 @@ p, h1, h2 { margin: 0; }
 .rail-progress { position: absolute; inset: 0; background: #fff; transform-origin: left; transform: scaleX(0); }
 .rail-label { position: absolute; left: 0; top: 18px; }
 .rail-scroll { position: absolute; left: 50%; top: calc(50vh - 70px); translate: -50% 0; opacity: .9; }
+@media (max-width: 767px) { .stack-rail { top: 30%; } } /* clear the card title, which sits lower on phones */
 
 .outro { position: relative; z-index: 3; background: var(--bg); padding: 160px var(--pad); font: 500 14px/1.4 var(--font); }
 
