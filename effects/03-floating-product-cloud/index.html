@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%228%22 fill=%22%23ff4a1c%22/%3E%3C/svg%3E" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>03 Image tunnel hero + collection stack | Effects Lab</title>
+  <meta name="description" content="Rebuild of a catalogue hero: product photos rush out of a fogged tunnel and settle into a slow drift behind the headline, then full-bleed collections wipe up over each other on scroll. Three.js and GSAP." />
+  <script type="module" crossorigin src="/effects-lab/assets/03-floating-product-cloud-zPf6aE0-.js"></script>
+  <link rel="modulepreload" crossorigin href="/effects-lab/assets/lab-Fo4H8-cO.js">
+  <link rel="modulepreload" crossorigin href="/effects-lab/assets/three.module-B08KT9_Y.js">
+  <link rel="modulepreload" crossorigin href="/effects-lab/assets/SplitText-C5cPwpsJ.js">
+  <link rel="modulepreload" crossorigin href="/effects-lab/assets/lab-BSr92rDW.js">
+  <link rel="stylesheet" crossorigin href="/effects-lab/assets/lab-DFfyihyt.css">
+  <link rel="stylesheet" crossorigin href="/effects-lab/assets/lab-BNWJ7Zcm.css">
+  <link rel="stylesheet" crossorigin href="/effects-lab/assets/03-floating-product-cloud-B9nS6D-t.css">
+</head>
+<body>
+  <header class="head">
+    <a class="logo" href="#">Ostra<sup>®</sup></a>
+    <nav class="pills" aria-label="Main">
+      <a href="#">Products</a><a href="#">About</a><a href="#">Projects</a><a href="#">Journal</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <canvas class="tunnel" aria-hidden="true"></canvas>
+      <h1 class="hero-title" data-title>Objects for the places people share.</h1>
+    </section>
+
+    <section class="stack" data-stack aria-label="Collections">
+      <div class="stack-sticky">
+        <div class="stack-rail" aria-hidden="true">
+          <span class="rail-line"><span class="rail-progress" data-progress></span></span>
+          <p class="rail-label">Built to stay out</p>
+          <p class="rail-scroll">Scroll to explore ↓</p>
+        </div>
+        <article class="col" data-col>
+          <div class="col-media"><div class="col-inner"><img data-src="c1" alt="A busy town square seen from above" /></div></div>
+          <div class="col-text">
+            <p class="col-idx">01</p>
+            <p class="col-tag">Urban</p>
+            <h2 class="col-title">Benches, bins and signs for squares that never empty</h2>
+            <a class="col-btn" href="#">See urban range</a>
+          </div>
+        </article>
+        <article class="col" data-col>
+          <div class="col-media"><div class="col-inner"><img data-src="c2" alt="A picnic table above misty hills" /></div></div>
+          <div class="col-text">
+            <p class="col-idx">02</p>
+            <p class="col-tag">Parks</p>
+            <h2 class="col-title">Tables and markers that weather every season</h2>
+            <a class="col-btn" href="#">See park range</a>
+          </div>
+        </article>
+        <article class="col" data-col>
+          <div class="col-media"><div class="col-inner"><img data-src="c3" alt="A wooden boardwalk with a steel rail along the coast" /></div></div>
+          <div class="col-text">
+            <p class="col-idx">03</p>
+            <p class="col-tag">Coast</p>
+            <h2 class="col-title">Rails and decking made for salt air</h2>
+            <a class="col-btn" href="#">See coast range</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="outro">
+      <p>Ostra Objects is a made-up brand for an Effects Lab demo. Photos from Unsplash.</p>
+    </section>
+  </main>
+
+</body>
+</html>

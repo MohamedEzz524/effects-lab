@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%228%22 fill=%22%23ff4a1c%22/%3E%3C/svg%3E" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>05 Painting dive: sketch dissolve between scenes | Effects Lab</title>
+  <meta name="description" content="A painting with bronze cut-outs tears open from black, then scroll dissolves it into white line-sketch over stars and grows the next painting out of the dark." />
+  <script type="module" crossorigin src="/effects-lab/assets/05-layered-scroll-dive-DlFSzOEU.js"></script>
+  <link rel="modulepreload" crossorigin href="/effects-lab/assets/lab-Fo4H8-cO.js">
+  <link rel="modulepreload" crossorigin href="/effects-lab/assets/lab-BSr92rDW.js">
+  <link rel="modulepreload" crossorigin href="/effects-lab/assets/three.module-B08KT9_Y.js">
+  <link rel="stylesheet" crossorigin href="/effects-lab/assets/lab-DFfyihyt.css">
+  <link rel="stylesheet" crossorigin href="/effects-lab/assets/lab-BNWJ7Zcm.css">
+  <link rel="stylesheet" crossorigin href="/effects-lab/assets/05-layered-scroll-dive-DzhqVbd1.css">
+</head>
+<body>
+  <!-- One fixed WebGL canvas paints every scene; the page scrolls over it. -->
+  <canvas class="stage" aria-hidden="true"></canvas>
+
+  <!-- Intro: thin construction lines drawn on black before the picture tears open. -->
+  <svg class="lines" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <path pathLength="1" d="M540 0V900" />
+    <path pathLength="1" d="M710 0V220" />
+    <path pathLength="1" d="M880 0V550" />
+    <path pathLength="1" d="M330 215H540" />
+    <path pathLength="1" d="M540 215H840" />
+    <path pathLength="1" d="M880 550H1440" />
+    <path pathLength="1" d="M1090 550V900" />
+    <path pathLength="1" d="M880 680H990V630" />
+    <path pathLength="1" d="M330 215V265H410V215" />
+    <path pathLength="1" d="M1135 0A345 445 0 0 1 790 445" />
+    <path pathLength="1" d="M0 470H330" />
+  </svg>
+
+  <!-- Edition title: centred during the intro, then a framed card, then the corner mark. -->
+  <div class="title-wrap">
+    <h1 class="title" aria-label="The Renewal Edition">
+      <span class="t-line">The</span>
+      <span class="t-line t-mid"><span class="t-grow t-re">Re</span><em>new</em><span class="t-grow t-al">al</span></span>
+      <span class="t-line">Edition</span>
+    </h1>
+  </div>
+
+  <div class="card" aria-hidden="true">
+    <span class="card-frame"></span>
+  </div>
+  <div class="card-copy">
+    <p class="card-lede" data-card>A new season for independent shops. <span>120 updates.</span></p>
+    <ol class="chapters" data-card>
+      <li><a href="#studio">Studio</a><i>I</i></li>
+      <li><span>Ledger</span><i>II</i></li>
+      <li><span>Counter</span><i>III</i></li>
+      <li><span>Post</span><i>IV</i></li>
+      <li><span>Checkout</span><i>V</i></li>
+      <li><span>Freight</span><i>VI</i></li>
+    </ol>
+  </div>
+
+  <!-- Long scroll track that drives the scene. -->
+  <main id="main">
+    <section class="track" aria-label="Studio chapter">
+      <span class="anchor" id="studio"></span>
+      <h2 class="chapter-title">Studio</h2>
+      <p class="chapter-lede"><em>T</em>he assistant that learns your shop and keeps it tidy while you sleep.</p>
+    </section>
+
+    <section class="paper" aria-labelledby="paper-h">
+      <svg class="tear" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path class="tear-fringe" /><path class="tear-paper" /></svg>
+      <div class="paper-inner">
+        <h2 class="paper-h" id="paper-h" data-reveal><em>N</em>otes, before you ask</h2>
+        <div class="paper-cols">
+          <div data-reveal>
+            <h3>Morning brief</h3>
+            <p>Studio reads last night&rsquo;s orders, stock and returns and leaves three lines on your dashboard: what sold, what is running out, what needs a reply.</p>
+          </div>
+          <div data-reveal>
+            <h3>Quiet fixes</h3>
+            <p>Broken links, missing alt text and empty collections are found and queued for one-tap approval instead of a weekly audit.</p>
+          </div>
+          <div data-reveal>
+            <h3>Plain answers</h3>
+            <p>Ask how the spring range did against last year and get a short answer with the numbers behind it, not a report to read.</p>
+          </div>
+        </div>
+        <p class="paper-note" data-reveal>Paintings and bronzes: The Metropolitan Museum of Art, Open Access (public domain). Brand and copy are made up for this demo.</p>
+      </div>
+    </section>
+  </main>
+
+</body>
+</html>
